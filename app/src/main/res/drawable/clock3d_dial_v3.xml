@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Cadran vide de l'AnalogClock du widget 3D : il ne sert qu'à fixer l'échelle. Même taille en px que les
+  calques du renderer (FlatClockRenderer.WIDGET_SIDE x WIDGET_SIDE_H) et même échelle que les aiguilles
+  (drawable-nodpi, 1280 px, axe au centre) : tous réduits du même facteur pour tenir dans le widget.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@android:color/transparent" />
+    <size android:width="1280px" android:height="1386px" />
+</shape>

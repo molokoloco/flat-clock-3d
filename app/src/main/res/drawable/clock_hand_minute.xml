@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Généré par tools/gen-drawables.js : ne pas modifier à la main. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="400dp"
+    android:height="400dp"
+    android:viewportWidth="220"
+    android:viewportHeight="220">
+    <path
+        android:pathData="M110,122 L110,19"
+        android:strokeColor="@color/ink"
+        android:strokeWidth="5"
+        android:strokeLineCap="round" />
+</vector>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Icône « Flat Clock 3D » : l'écusson du widget (tools/gen-icon.py) sur turquoise sombre.
+  monochrome (icônes à thème) : le cadran vectoriel de la v1, tools/gen-drawables.js.
+-->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/icon_ground" />
+    <foreground android:drawable="@drawable/ic_launcher_3d" />
+    <monochrome android:drawable="@drawable/ic_launcher_foreground" />
+</adaptive-icon>

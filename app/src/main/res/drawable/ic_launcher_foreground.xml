@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Généré par tools/gen-drawables.js : ne pas modifier à la main. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M66.9,31.657 L69,28.019 M76.343,41.1 L79.981,39 M76.343,66.9 L79.981,69 M66.9,76.343 L69,79.981 M41.1,76.343 L39,79.981 M31.657,66.9 L28.019,69 M31.657,41.1 L28.019,39 M41.1,31.657 L39,28.019"
+        android:strokeColor="@color/ink"
+        android:strokeWidth="1.68"
+        android:strokeLineCap="butt" />
+    <path
+        android:pathData="M54,30 L54,24 M78,54 L84,54 M54,78 L54,84 M30,54 L24,54"
+        android:strokeColor="@color/ink"
+        android:strokeWidth="2.94"
+        android:strokeLineCap="butt" />
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="304.5">
+        <path
+            android:pathData="M54,57 L54,37.8"
+            android:strokeColor="@color/ink"
+            android:strokeWidth="3.78"
+            android:strokeLineCap="round" />
+    </group>
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="54">
+        <path
+            android:pathData="M54,57.6 L54,26.7"
+            android:strokeColor="@color/ink"
+            android:strokeWidth="2.1"
+            android:strokeLineCap="round" />
+    </group>
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="216">
+        <path
+            android:pathData="M54,59.4 L54,25.2"
+            android:strokeColor="@color/accent"
+            android:strokeWidth="1.008"
+            android:strokeLineCap="round" />
+    </group>
+    <path
+        android:pathData="M50.88,54 a3.12,3.12 0 1,0 6.24,0 a3.12,3.12 0 1,0 -6.24,0 Z"
+        android:fillColor="@color/accent" />
+</vector>

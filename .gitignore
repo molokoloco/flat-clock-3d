@@ -1,0 +1,12 @@
+.gradle/
+.kotlin/
+.idea/
+*.iml
+build/
+local.properties
+signing/
+*.jks
+*.keystore
+*.apk
+*.aab
+/icone-512.png

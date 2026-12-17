@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Appui long sur l'icône « Flat Clock 3D ». Cibles traitées par MainActivity.handleShortcut. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="wallpaper"
+        android:shortcutLongLabel="@string/shortcut_wallpaper_long"
+        android:shortcutShortLabel="@string/shortcut_wallpaper">
+        <intent
+            android:action="fr.julienweb.horloge.action.WALLPAPER"
+            android:targetClass="fr.julienweb.horloge.MainActivity"
+            android:targetPackage="fr.julienweb.horloge" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="photo"
+        android:shortcutLongLabel="@string/shortcut_photo_long"
+        android:shortcutShortLabel="@string/shortcut_photo">
+        <intent
+            android:action="fr.julienweb.horloge.action.PHOTO"
+            android:targetClass="fr.julienweb.horloge.MainActivity"
+            android:targetPackage="fr.julienweb.horloge" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="widget3d"
+        android:shortcutLongLabel="@string/shortcut_widget3d_long"
+        android:shortcutShortLabel="@string/shortcut_widget3d">
+        <intent
+            android:action="fr.julienweb.horloge.action.WIDGET3D"
+            android:targetClass="fr.julienweb.horloge.MainActivity"
+            android:targetPackage="fr.julienweb.horloge" />
+    </shortcut>
+</shortcuts>

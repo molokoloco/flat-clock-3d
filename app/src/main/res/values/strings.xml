@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Flat Clock 3D</string>
+    <string name="widget_label">Horloge de précision</string>
+    <string name="widget_description">Cadran analogique avec trotteuse</string>
+    <string name="widget3d_label">Horloge 3D</string>
+    <string name="widget3d_description">L\'écusson de flatClock3d, avec trotteuse, sur le fond d\'accueil</string>
+    <string name="add_widget">Ajouter le widget Horloge de précision</string>
+    <string name="add_widget3d">Ajouter le widget Horloge 3D</string>
+    <string name="pin_unsupported">Ce lanceur n\'accepte pas l\'ajout direct : appui long sur l\'écran d\'accueil, Widgets, Flat Clock 3D.</string>
+
+    <string name="wallpaper_label">Horloge 3D</string>
+    <string name="wallpaper_description">flatClock3d (2013) en fond d\'écran animé : l\'écusson flotte selon l\'inclinaison du téléphone et projette son ombre sur votre photo.</string>
+    <string name="open_wallpaper">Fond d\'écran animé 3D</string>
+    <string name="pick_photo">Choisir la photo de fond</string>
+    <string name="clear_photo">Revenir au fond rayé de 2013</string>
+    <string name="photo_saved">Photo enregistrée</string>
+    <string name="photo_failed">Impossible de lire cette photo</string>
+    <string name="photo_cleared">Fond rayé rétabli</string>
+    <string name="size_label">Taille de l\'horloge : %1$d %%</string>
+    <string name="pos_label">Hauteur du centre : %1$d %%</string>
+    <string name="set_wallpaper">Définir comme fond d\'écran</string>
+    <string name="wallpaper_settings">Photo de fond, taille et hauteur</string>
+    <string name="section_wallpaper">Fond d\'écran animé</string>
+    <string name="wallpaper_hint">Les réglages Fond d\'écran du téléphone (appli Thèmes sur Xiaomi) ne montrent pas les fonds animés des autres applis : on pose l\'horloge d\'ici, sur l\'accueil, l\'écran de verrouillage ou les deux.</string>
+    <string name="section_widgets">Widgets</string>
+    <string name="widgets_hint">Horloge 3D : l\'écusson, sans fond, sur votre fond d\'accueil. Horloge de précision : le cadran noir ou blanc, sobre.</string>
+    <string name="shortcut_wallpaper">Fond d\'écran</string>
+    <string name="shortcut_wallpaper_long">Mettre en fond d\'écran animé</string>
+    <string name="shortcut_photo">Photo de fond</string>
+    <string name="shortcut_photo_long">Photo, taille et hauteur</string>
+    <string name="shortcut_widget3d">Widget 3D</string>
+    <string name="shortcut_widget3d_long">Ajouter le widget Horloge 3D</string>
+</resources>

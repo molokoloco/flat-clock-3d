@@ -1,8 +1,8 @@
 """
 Icône adaptative « Flat Clock 3D » : l'écusson du widget, aiguilles à 10:08:37 (pose classique des horlogers).
 
-Entrées : les calques du widget en pleine résolution (1280 x 1386, axe au centre), écrits par la build debug de
-MainActivity dans files/ ; on les récupère par
+Entrées : les calques du widget en pleine résolution (1280 x 1386, axe au centre), écrits dans files/ par la build
+debug (adb shell am broadcast -n fr.julienweb.horloge/.DebugReceiver --es cmd calques) ; on les récupère par
   adb exec-out run-as fr.julienweb.horloge cat files/layer_body.png > <dossier>/layer_body.png   (idem layer_reflet)
 Aiguilles : res/drawable-nodpi/clock3d_hand_*_<VERSION>.png (tools/gen-clock3d-hands.py), même échelle.
 

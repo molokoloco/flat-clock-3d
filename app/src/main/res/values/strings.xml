@@ -5,30 +5,91 @@
     <string name="widget_description">Cadran analogique avec trotteuse</string>
     <string name="widget3d_label">Horloge 3D</string>
     <string name="widget3d_description">L\'écusson de flatClock3d, avec trotteuse, sur le fond d\'accueil</string>
-    <string name="add_widget">Ajouter le widget Horloge de précision</string>
-    <string name="add_widget3d">Ajouter le widget Horloge 3D</string>
+    <string name="add_widget">Ajouter l\'Horloge de précision</string>
+    <string name="add_widget3d">Ajouter le widget</string>
     <string name="pin_unsupported">Ce lanceur n\'accepte pas l\'ajout direct : appui long sur l\'écran d\'accueil, Widgets, Flat Clock 3D.</string>
 
     <string name="wallpaper_label">Horloge 3D</string>
     <string name="wallpaper_description">flatClock3d (2013) en fond d\'écran animé : l\'écusson flotte selon l\'inclinaison du téléphone et projette son ombre sur votre photo.</string>
-    <string name="open_wallpaper">Fond d\'écran animé 3D</string>
-    <string name="pick_photo">Choisir la photo de fond</string>
-    <string name="clear_photo">Revenir au fond rayé de 2013</string>
-    <string name="photo_saved">Photo enregistrée</string>
+    <string name="pick_photo">Choisir une image</string>
+    <string name="clear_photo">Fond rayé de 2013</string>
     <string name="photo_failed">Impossible de lire cette photo</string>
-    <string name="photo_cleared">Fond rayé rétabli</string>
-    <string name="size_label">Taille de l\'horloge : %1$d %%</string>
-    <string name="pos_label">Hauteur du centre : %1$d %%</string>
     <string name="set_wallpaper">Définir comme fond d\'écran</string>
-    <string name="wallpaper_settings">Photo de fond, taille et hauteur</string>
-    <string name="section_wallpaper">Fond d\'écran animé</string>
-    <string name="wallpaper_hint">Les réglages Fond d\'écran du téléphone (appli Thèmes sur Xiaomi) ne montrent pas les fonds animés des autres applis : on pose l\'horloge d\'ici, sur l\'accueil, l\'écran de verrouillage ou les deux.</string>
-    <string name="section_widgets">Widgets</string>
-    <string name="widgets_hint">Horloge 3D : l\'écusson, sans fond, sur votre fond d\'accueil. Horloge de précision : le cadran noir ou blanc, sobre.</string>
+    <string name="section_wallpaper">Fond animé</string>
     <string name="shortcut_wallpaper">Fond d\'écran</string>
     <string name="shortcut_wallpaper_long">Mettre en fond d\'écran animé</string>
-    <string name="shortcut_photo">Photo de fond</string>
-    <string name="shortcut_photo_long">Photo, taille et hauteur</string>
+    <string name="shortcut_photo">Image de fond</string>
+    <string name="shortcut_photo_long">Image, taille et position</string>
     <string name="shortcut_widget3d">Widget 3D</string>
     <string name="shortcut_widget3d_long">Ajouter le widget Horloge 3D</string>
+
+    <string name="preview_desc">Aperçu de la montre sur votre fond</string>
+    <string name="section_presets">Modèles</string>
+    <string name="preset_hint">Un modèle règle toute la montre. Chaque réglage reste modifiable ensuite.</string>
+    <string name="preset_custom">Montre personnalisée. Touchez un modèle pour repartir de lui.</string>
+    <string name="preset_2013">2013</string>
+    <string name="preset_mono">Noir et blanc</string>
+    <string name="preset_station">Gare</string>
+    <string name="preset_classic">Classique</string>
+    <string name="preset_minimal">Minimal</string>
+
+    <string name="dial_teal">Turquoise</string>
+    <string name="dial_night">Bleu nuit</string>
+    <string name="dial_blue">Bleu</string>
+    <string name="dial_green">Vert sapin</string>
+    <string name="dial_burgundy">Bordeaux</string>
+    <string name="dial_orange">Orange</string>
+    <string name="dial_white">Blanc</string>
+    <string name="dial_silver">Argent</string>
+    <string name="dial_anthracite">Anthracite</string>
+    <string name="dial_black">Noir</string>
+    <string name="dial_other">Autre…</string>
+
+    <string name="section_watch">Montre</string>
+    <string name="watch_note">Pour le fond animé et pour le widget Horloge 3D.</string>
+    <string name="label_dial">Couleur du cadran</string>
+    <string name="label_hue">Teinte</string>
+    <string name="label_sat">Saturation</string>
+    <string name="label_val">Luminosité</string>
+    <string name="label_ink">Aiguilles et chiffres</string>
+    <string name="ink_translucent">Translucides</string>
+    <string name="ink_white">Blancs</string>
+    <string name="ink_black">Noirs</string>
+    <string name="ink_white_hidden">Cadran trop clair pour le blanc</string>
+    <string name="ink_black_hidden">Cadran trop sombre pour le noir</string>
+    <string name="label_second">Trotteuse</string>
+    <string name="second_matched">Assortie</string>
+    <string name="second_red">Rouge</string>
+    <string name="second_none">Sans</string>
+    <string name="label_font">Police</string>
+    <string name="font_sample" translatable="false">1234</string>
+    <string-array name="font_names" translatable="false">
+        <item>Orbitron</item>
+        <item>Montserrat</item>
+        <item>Bebas</item>
+        <item>Playfair</item>
+    </string-array>
+    <string name="label_digits">Chiffres</string>
+    <string name="digits_all">Les 12</string>
+    <string name="digits_quarters">12-3-6-9</string>
+    <string name="digits_roman">Romains</string>
+    <string name="digits_none">Aucun</string>
+    <string name="label_date">Date</string>
+    <string name="label_glass">Reflet du verre</string>
+
+    <string name="wallpaper_note">Ces réglages ne touchent pas au widget, posé sans fond sur votre accueil.</string>
+    <string name="label_image">Image de fond</string>
+    <string name="label_position">Position</string>
+    <string name="position_hint">Vous pouvez aussi faire glisser la montre dans l\'aperçu.</string>
+    <string name="place_center">Au centre</string>
+    <string name="place_top_left">En haut à gauche</string>
+    <string name="label_size">Taille</string>
+    <string name="label_pos_x">De gauche à droite</string>
+    <string name="label_pos_y">De haut en bas</string>
+    <string name="label_motion">Mouvement 3D</string>
+    <string name="motion_none">Immobile</string>
+    <string name="percent">%1$d\u00A0%%</string>
+
+    <string name="section_other">Autre widget</string>
+    <string name="other_note">Horloge de précision : un cadran noir ou blanc, sobre, que ces réglages ne changent pas.</string>
 </resources>

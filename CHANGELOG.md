@@ -2,6 +2,14 @@
 
 Versions distribuées, la plus récente en haut. Android 12 au moins, aucune permission demandée.
 
+## 3.0 — 20/12/2026 (site)
+
+`versionCode` 4
+
+### Ajouté
+- La montre se règle : cinq modèles, onze réglages, aperçu en direct.
+- Mêmes réglages pour le fond animé et le widget 3D.
+
 ## 2.1 — 17/12/2026 (site, première version distribuée)
 
 `versionCode` 3

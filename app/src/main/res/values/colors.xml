@@ -4,5 +4,11 @@
     <color name="ink">#17181C</color>
     <color name="minor">#8A8F9B</color>
     <color name="accent">#2456C7</color>
+    <!-- Écran des réglages : turquoise du cadran, texte secondaire lisible (contraste > 4,5), pistes et filets. -->
+    <color name="brand">#026873</color>
+    <color name="on_brand">#FFFFFF</color>
+    <color name="soft">#5A5F6B</color>
+    <color name="track">#E2E6EA</color>
+    <color name="hairline">#C3C9D0</color>
     <color name="icon_ground">#0C282E</color>
 </resources>

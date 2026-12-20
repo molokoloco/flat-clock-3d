@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Côté minimal d'une cible tactile. -->
+    <dimen name="touch">48dp</dimen>
+    <dimen name="preset_thumb">58dp</dimen>
+    <dimen name="gutter">16dp</dimen>
+</resources>

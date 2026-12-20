@@ -4,4 +4,9 @@
     <color name="ink">#F5F6F8</color>
     <color name="minor">#767B88</color>
     <color name="accent">#8FB4FF</color>
+    <color name="brand">#63C5CF</color>
+    <color name="on_brand">#0C1A1C</color>
+    <color name="soft">#A9AEBB</color>
+    <color name="track">#262932</color>
+    <color name="hairline">#444955</color>
 </resources>

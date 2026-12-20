@@ -11,10 +11,15 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RadialGradient
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
-import android.graphics.Typeface
-import fr.julienweb.horloge.R
+import fr.julienweb.horloge.ClockFont
+import fr.julienweb.horloge.ClockStyle
+import fr.julienweb.horloge.Digits
+import fr.julienweb.horloge.Ink
+import fr.julienweb.horloge.Preset
+import fr.julienweb.horloge.SecondHand
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -34,18 +39,20 @@ import kotlin.math.sqrt
  * (M4) : chaque calque plat est projeté par une homographie (Matrix.setPolyToPoly sur ses 4 coins), ce
  * qui est exact pour un plan. Le cadran (fond, chiffres, graduations, aiguilles, date) est peint une fois
  * par seconde dans un bitmap ; seul le placement 3D change à chaque image.
+ *
+ * Couleurs, police, chiffres, date et verre viennent de [style]. Le modèle « 2013 » redonne la démo au pixel :
+ * les valeurs commentées en CSS ci-dessous sont les siennes, les autres styles en partent.
  */
 class FlatClockRenderer(private val context: Context) {
 
     // ---- Cotes de css/myClock.css ----
-    private companion object {
-        const val SIZE = 260.0
-        const val HALF = 130.0
-        const val PERSPECTIVE = 700.0
-        val TEAL = Color.rgb(0x02, 0x68, 0x73)
-        const val SHADOW_PAD = 20f           // marge du bitmap d'ombre (blur 5px = sigma 5, 4 sigma)
+    companion object {
+        private const val SIZE = 260.0
+        private const val HALF = 130.0
+        private const val PERSPECTIVE = 700.0
+        private const val SHADOW_PAD = 20f           // marge du bitmap d'ombre (blur 5px = sigma 5, 4 sigma)
         /** Glissement de l'ombre par degré d'inclinaison (px CSS avant perspective) : la parallaxe. */
-        const val SHADOW_PARALLAX = 2.0
+        private const val SHADOW_PARALLAX = 2.0
         /**
          * Widget : une boîte de 2 x WIDGET_HALF sur 2 x WIDGET_HALF_H px CSS, axe des aiguilles au centre, rendue en
          * WIDGET_SIDE x WIDGET_SIDE_H px. Pour que l'écusson remplisse la largeur (aligné sur les widgets carrés
@@ -54,15 +61,108 @@ class FlatClockRenderer(private val context: Context) {
          * tools/gen-clock3d-hands.py (WIDGET_HALF).
          */
         const val WIDGET_SIDE = 1280
-        const val WIDGET_HALF = 133.0
-        const val WIDGET_HALF_H = 144.0
-        const val WIDGET_SIDE_H = 1386          // round(1280 * 144 / 133)
-        const val WIDGET_SHADOW_DY = 6.0
-        const val WIDGET_SHADOW_SIGMA = 3f
-        const val WIDGET_SHADOW_ALPHA = 0.55f
+        private const val WIDGET_HALF = 133.0
+        private const val WIDGET_HALF_H = 144.0         // 1280 -> 1386 px de haut
+        private const val WIDGET_SHADOW_DY = 6.0
+        private const val WIDGET_SHADOW_SIGMA = 3f
+        private const val WIDGET_SHADOW_ALPHA = 0.55f
+
+        /** Aiguilles : largeur et `top` CSS. Mêmes cotes dans tools/gen-clock3d-hands.py. */
+        private const val HOUR_W = 8f
+        private const val HOUR_TOP = 64f
+        private const val MINUTE_W = 4f
+        private const val MINUTE_TOP = 52f
+        private const val SECOND_W = 2f
+        private const val SECOND_TOP = 36f
+        /** Moyeu des aiguilles pleines et de la trotteuse rouge (rayon) ; les translucides de 2013 n'en ont pas. */
+        private const val CAP = 6f
+        private const val RED_CAP = 3.5f
+
+        private val SECOND_RED = Color.rgb(0xE2, 0x23, 0x1A)
+        private val ROMANS = arrayOf("XII", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI")
+
+        private fun white(a: Float) = Color.argb((a * 255).roundToInt(), 255, 255, 255)
+        private fun black(a: Float) = Color.argb((a * 255).roundToInt(), 0, 0, 0)
+
+        /** Fond de l'écran : la photo recadrée au centre, ou sans photo le fond rayé de 2013. */
+        fun loadBackground(photoFile: File?, width: Int, height: Int, density: Float): Bitmap {
+            val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            val c = Canvas(bmp)
+            val photo = photoFile?.takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) }
+            if (photo != null) {
+                val scale = max(width / photo.width.toFloat(), height / photo.height.toFloat())
+                val m = Matrix().apply {
+                    setScale(scale, scale)
+                    postTranslate((width - photo.width * scale) / 2f, (height - photo.height * scale) / 2f)
+                }
+                c.drawBitmap(photo, m, Paint(Paint.FILTER_BITMAP_FLAG))
+                photo.recycle()
+            } else {
+                drawStripes(c, density)
+            }
+            return bmp
+        }
+
+        /**
+         * Sans photo : le fond « cicada stripes » de css/styles.css, à la densité de l'écran. Toujours turquoise :
+         * c'est une image de fond, un modèle ne la change pas.
+         */
+        private fun drawStripes(c: Canvas, density: Float) {
+            c.drawColor(ClockStyle.TEAL)
+            // Couches de la dernière à la première (la première est au-dessus).
+            val layers = listOf(
+                Triple(53f, 0.19f, false), Triple(37f, 0.17f, false),
+                Triple(29f, 0.13f, true), Triple(13f, 0.07f, true),
+            )
+            val paint = Paint()
+            for ((size, alpha, whiteFirst) in layers) {
+                val w = white(alpha); val t = Color.TRANSPARENT
+                val colors = if (whiteFirst) intArrayOf(w, w, t, t) else intArrayOf(t, t, w, w)
+                paint.shader = LinearGradient(
+                    0f, 0f, size * density, 0f, colors, floatArrayOf(0f, 0.5f, 0.5f, 1f), Shader.TileMode.REPEAT,
+                )
+                c.drawRect(0f, 0f, c.width.toFloat(), c.height.toFloat(), paint)
+            }
+        }
     }
 
-    private val typeface: Typeface = context.resources.getFont(R.font.orbitron)
+    /**
+     * Couleurs déduites des réglages. Encre translucide sur cadran foncé = les valeurs CSS de 2013.
+     * Sur un cadran clair, tout ce qui éclaircissait (voile central, verre, encre) assombrit à la place.
+     */
+    private class Palette(s: ClockStyle) {
+        val light = s.lightDial
+        val plain = s.ink != Ink.TRANSLUCENT
+        private val dark = s.ink == Ink.BLACK || (!plain && light)
+        private fun ink(a: Float) = if (dark) black(a) else white(a)
+
+        val dial = s.dial
+        /** Tranche : de la couleur du cadran, nuancée quand il est trop clair ou trop sombre pour qu'on la voie. */
+        val side = when {
+            light -> blend(s.dial, Color.BLACK, 0.28f)
+            Color.luminance(s.dial) < 0.04f -> blend(s.dial, Color.WHITE, 0.16f)
+            else -> s.dial
+        }
+        val hand = ink(if (plain) 1f else if (dark) 0.5f else 0.4f)
+        val handShadow = black(if (plain) 0.45f else 0.25f)
+        val red = s.second == SecondHand.RED
+        val second = if (red) SECOND_RED else hand
+        val major = ink(if (plain) 1f else 0.9f)
+        val minor = ink(if (plain) 0.82f else if (dark) 0.5f else 0.33f)
+        val glow = if (plain) Color.TRANSPARENT else ink(0.25f)
+        val date = ink(if (plain) 0.78f else if (dark) 0.5f else 0.33f)
+        val unit = ink(if (plain) 0.85f else 0.4f)
+        val inner = if (light) black(0.04f) else white(if (plain) 0.08f else 0.16f)
+        val innerGlow = if (light) Color.TRANSPARENT else white(if (plain) 0.1f else 0.2f)
+        val innerShadow = black(0.2f)
+
+        private fun blend(a: Int, b: Int, t: Float) = Color.rgb(
+            (Color.red(a) + (Color.red(b) - Color.red(a)) * t).roundToInt(),
+            (Color.green(a) + (Color.green(b) - Color.green(a)) * t).roundToInt(),
+            (Color.blue(a) + (Color.blue(b) - Color.blue(a)) * t).roundToInt(),
+        )
+    }
+
     private val dateFormat = SimpleDateFormat("EEE d MMM", Locale.FRENCH)
 
     private var width = 0
@@ -74,6 +174,24 @@ class FlatClockRenderer(private val context: Context) {
 
     var sizeFraction = 0.8f      // main.js : 80 % du plus petit côté
     var verticalFraction = 0.5f
+    var horizontalFraction = 0.5f
+
+    /** Réglages de la montre. En changer ne refait que ce qui en dépend : cadran, verre ; ni le fond ni l'ombre. */
+    var style: ClockStyle = Preset.Y2013.style
+        set(value) {
+            if (value == field) return
+            val faceChanged = value.copy(glass = field.glass) != field
+            val glassChanged = value.glass != field.glass || value.lightDial != field.lightDial
+            field = value
+            palette = Palette(value)
+            sidePaint.color = palette.side
+            if (faceChanged) { faceBase?.recycle(); faceBase = null }
+            if (glassChanged) {
+                refletPaint = buildRefletPaint()
+                face?.let { refletRim?.recycle(); refletRim = buildRefletRim(it.width) }
+            }
+        }
+    private var palette = Palette(style)
 
     private var background: Bitmap? = null
     private var photoFile: File? = null
@@ -86,7 +204,7 @@ class FlatClockRenderer(private val context: Context) {
     private var fs = 1f                       // px du bitmap de cadran par px CSS
 
     private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
-    private val sidePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = TEAL }
+    private val sidePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette.side }
     private val sidePath = Path()
     private val pts = FloatArray(8)
     private val src = FloatArray(8)
@@ -95,18 +213,12 @@ class FlatClockRenderer(private val context: Context) {
     /** Tranche : 50 facettes 17 x 10, coins précalculés dans le repère de #rotator. */
     private val sideCorners: Array<DoubleArray> = buildSides()
 
-    private val refletPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        // background-size 360px, « ellipse at center » = farthest-corner : rayon 180 * racine(2)
-        shader = RadialGradient(
-            180f, 180f, (180 * sqrt(2.0)).toFloat(),
-            intArrayOf(white(0.42f), white(0.42f), white(0f), white(0f)),
-            floatArrayOf(0f, 0.08f, 0.70f, 1f), Shader.TileMode.CLAMP,
-        )
-    }
+    private var refletPaint = buildRefletPaint()
     private val refletShift = Matrix()
 
+    /** Photo à charger à la prochaine image ; nulle ou absente = fond rayé. */
     fun setPhoto(file: File?) {
-        photoFile = file?.takeIf { it.exists() }
+        photoFile = file
         background?.recycle(); background = null
     }
 
@@ -117,24 +229,30 @@ class FlatClockRenderer(private val context: Context) {
         relayout()
     }
 
-    fun relayout() {
+    /**
+     * Place l'horloge selon [sizeFraction], [horizontalFraction] et [verticalFraction]. [sharp] faux : garde les bitmaps à leur définition
+     * précédente (curseur de taille qui glisse) ; rappeler avec vrai au relâchement.
+     */
+    fun relayout(sharp: Boolean = true) {
         if (width == 0) return
         val diameter = sizeFraction * min(width, height)
-        val newK = diameter / SIZE
-        originX = (width - diameter) / 2.0
+        k = diameter / SIZE
+        originX = horizontalFraction * width - diameter / 2.0
         originY = verticalFraction * height - diameter / 2.0
-        if (newK != k || faceBase == null) {
-            k = newK
-            rebuildBitmaps()
-        }
+        if (face == null || (sharp && face!!.width != faceSize())) rebuildBitmaps()
     }
 
     // ------------------------------------------------------------------ image
 
     /** rx, ry : rotateX / rotateY de #rotator, en degrés. */
     fun draw(canvas: Canvas, rx: Double, ry: Double, now: Long) {
+        canvas.drawBitmap(ensureBackground(), 0f, 0f, bitmapPaint)
+        drawWatch(canvas, rx, ry, now)
+    }
+
+    /** L'horloge et son ombre, sans le fond (l'aperçu des réglages a le sien). */
+    fun drawWatch(canvas: Canvas, rx: Double, ry: Double, now: Long) {
         ensureFace(now)
-        canvas.drawBitmap(ensureBackground(), 0f, 0f, null)
         drawBody(canvas, rx, ry, face!!)
         drawReflet(canvas, rx, ry)
     }
@@ -190,6 +308,7 @@ class FlatClockRenderer(private val context: Context) {
 
     /** 4. Reflet (#reflet, translateZ(1px)) : dégradé radial dont background-position suit la rotation. */
     private fun drawReflet(canvas: Canvas, rx: Double, ry: Double) {
+        if (style.glass == 0) return
         val refletM = M4.mul(rotator(rx, ry), M4.t(0.0, 0.0, 1.0))
         planeTo(refletM, 0.0, 0.0, SIZE, SIZE, SIZE.toFloat(), SIZE.toFloat())
         canvas.save()
@@ -206,27 +325,51 @@ class FlatClockRenderer(private val context: Context) {
 
     /**
      * Calques du widget « Horloge 3D », écusson figé à plat (rx = ry = 0), fond transparent, boîte de
-     * [WIDGET_SIDE] x [WIDGET_SIDE_H] px centrée sur l'axe : [body] = ombre resserrée + tranche + cadran sans
+     * [WIDGET_SIDE] x 1386 px centrée sur l'axe : [body] = ombre resserrée + tranche + cadran sans
      * aiguilles ; [reflet] = verre, posé au-dessus des aiguilles. Les aiguilles sont des ressources PNG
      * (tools/gen-clock3d-hands.py) à la même échelle : le lanceur HyperOS refuse les aiguilles en bitmap.
      */
     class WidgetLayers(val body: Bitmap, val reflet: Bitmap)
 
     fun renderWidget(now: Long): WidgetLayers {
-        val w = WIDGET_SIDE
-        val h = WIDGET_SIDE_H
-        width = w; height = h
-        k = w / (2 * WIDGET_HALF)
-        originX = w / 2.0 - HALF * k
-        originY = h / 2.0 - HALF * k
+        val body = boxBitmap(WIDGET_SIDE)
+        val base = buildFaceBase(face!!.width, dateFormat.format(Calendar.getInstance().apply { timeInMillis = now }.time))
+        val c = Canvas(body)
+        drawBoxShadow(c)
+        drawBody(c, 0.0, 0.0, base, withShadow = false)
+        base.recycle()
+        val reflet = Bitmap.createBitmap(body.width, body.height, Bitmap.Config.ARGB_8888)
+        drawReflet(Canvas(reflet), 0.0, 0.0)
+        recycleBitmaps()
+        return WidgetLayers(body, reflet)
+    }
+
+    /** La montre entière, aiguilles comprises, dans la boîte du widget : vignettes des modèles et planches. */
+    fun renderStill(now: Long, side: Int): Bitmap {
+        val bmp = boxBitmap(side)
+        val c = Canvas(bmp)
+        drawBoxShadow(c)
+        ensureFace(now)
+        drawBody(c, 0.0, 0.0, face!!, withShadow = false)
+        drawReflet(c, 0.0, 0.0)
+        recycleBitmaps()
+        return bmp
+    }
+
+    /** Boîte du widget en [side] px de large, et l'horloge placée dedans. */
+    private fun boxBitmap(side: Int): Bitmap {
         // L'ombre resserrée doit tenir dans la boîte (2,5 sigma sous le disque).
         check(HALF + WIDGET_SHADOW_DY + 2.5 * WIDGET_SHADOW_SIGMA <= WIDGET_HALF_H) { "ombre hors de la boîte" }
+        width = side
+        height = (side * WIDGET_HALF_H / WIDGET_HALF).roundToInt()
+        k = width / (2 * WIDGET_HALF)
+        originX = width / 2.0 - HALF * k
+        originY = height / 2.0 - HALF * k
         rebuildBitmaps()
-        val date = dateFormat.format(Calendar.getInstance().apply { timeInMillis = now }.time)
-        val base = buildFaceBase(face!!.width, date)
+        return Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    }
 
-        val body = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        val c = Canvas(body)
+    private fun drawBoxShadow(c: Canvas) {
         val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = black(WIDGET_SHADOW_ALPHA)
             maskFilter = BlurMaskFilter(sigmaToRadius((WIDGET_SHADOW_SIGMA * k).toFloat()), BlurMaskFilter.Blur.NORMAL)
@@ -235,12 +378,11 @@ class FlatClockRenderer(private val context: Context) {
             (originX + HALF * k).toFloat(), (originY + (HALF + WIDGET_SHADOW_DY) * k).toFloat(),
             (HALF * k).toFloat(), shadowPaint,
         )
-        drawBody(c, 0.0, 0.0, base, withShadow = false)
-        val reflet = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        drawReflet(Canvas(reflet), 0.0, 0.0)
-        listOf(base, face, faceBase, shadowBmp, refletRim).forEach { it?.recycle() }
+    }
+
+    private fun recycleBitmaps() {
+        listOf(face, faceBase, shadowBmp, refletRim).forEach { it?.recycle() }
         face = null; faceBase = null; shadowBmp = null; refletRim = null
-        return WidgetLayers(body, reflet)
     }
 
     /** Homographie : rectangle (0,0,bw,bh) d'un bitmap -> plan (x0,y0)-(x1,y1) du calque m, à l'écran. */
@@ -293,53 +435,18 @@ class FlatClockRenderer(private val context: Context) {
 
     // ------------------------------------------------------------------ fond
 
-    private fun ensureBackground(): Bitmap {
-        background?.let { return it }
-        val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        val c = Canvas(bmp)
-        val photo = photoFile?.let { BitmapFactory.decodeFile(it.path) }
-        if (photo != null) {
-            val scale = max(width / photo.width.toFloat(), height / photo.height.toFloat())
-            val m = Matrix().apply {
-                setScale(scale, scale)
-                postTranslate((width - photo.width * scale) / 2f, (height - photo.height * scale) / 2f)
-            }
-            c.drawBitmap(photo, m, Paint(Paint.FILTER_BITMAP_FLAG))
-            photo.recycle()
-        } else {
-            drawStripes(c)
-        }
-        background = bmp
-        return bmp
-    }
-
-    /** Sans photo : le fond « cicada stripes » de css/styles.css, à la densité de l'écran. */
-    private fun drawStripes(c: Canvas) {
-        c.drawColor(TEAL)
-        // Couches de la dernière à la première (la première est au-dessus).
-        val layers = listOf(
-            Triple(53f, 0.19f, false), Triple(37f, 0.17f, false),
-            Triple(29f, 0.13f, true), Triple(13f, 0.07f, true),
-        )
-        val paint = Paint()
-        for ((size, alpha, whiteFirst) in layers) {
-            val w = white(alpha); val t = Color.TRANSPARENT
-            val colors = if (whiteFirst) intArrayOf(w, w, t, t) else intArrayOf(t, t, w, w)
-            paint.shader = LinearGradient(
-                0f, 0f, size * density, 0f, colors, floatArrayOf(0f, 0.5f, 0.5f, 1f), Shader.TileMode.REPEAT,
-            )
-            c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
-        }
-    }
+    private fun ensureBackground(): Bitmap =
+        background ?: loadBackground(photoFile, width, height, density).also { background = it }
 
     // ------------------------------------------------------------------ cadran
 
+    private fun faceSize() = (SIZE * k).roundToInt().coerceIn(64, 2048)
+
     private fun rebuildBitmaps() {
-        listOf(faceBase, face, shadowBmp, refletRim).forEach { it?.recycle() }
-        val n = (SIZE * k).roundToInt().coerceIn(64, 2048)
+        recycleBitmaps()
+        val n = faceSize()
         fs = n / SIZE.toFloat()
         face = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
-        faceBase = null
         faceSecond = -1
         shadowBmp = buildShadow()
         refletRim = buildRefletRim(n)
@@ -360,28 +467,40 @@ class FlatClockRenderer(private val context: Context) {
         val c = Canvas(face!!)
         c.drawColor(Color.TRANSPARENT, android.graphics.PorterDuff.Mode.CLEAR)
         c.drawBitmap(faceBase!!, 0f, 0f, null)
-        val s = cal.get(Calendar.SECOND)
-        val m = cal.get(Calendar.MINUTE)
-        val h = cal.get(Calendar.HOUR_OF_DAY)
-        // jquery.myClock.js : sec*6, min*6, hours*30 + min/2 ; z-index 10, 11, 12.
-        drawHand(c, 2f, 36f, s * 6f)
-        drawHand(c, 4f, 52f, m * 6f)
-        drawHand(c, 8f, 64f, h * 30f + m / 2f)
+        // jquery.myClock.js : sec*6, min*6, hours*30 + min/2.
+        val s = cal.get(Calendar.SECOND) * 6f
+        val m = cal.get(Calendar.MINUTE) * 6f
+        val h = cal.get(Calendar.HOUR_OF_DAY) * 30f + cal.get(Calendar.MINUTE) / 2f
+        val p = palette
+        val cap = if (p.plain) CAP else 0f
+        // 2013 : z-index 10, 11, 12 (trotteuse dessous). Pleine ou rouge, elle passe dessus, comme l'AnalogClock.
+        val secondUnder = !p.plain && !p.red
+        if (secondUnder) drawSecond(c, s)
+        if (secondUnder) drawHand(c, MINUTE_W, MINUTE_TOP, m, p.hand, cap)
+        drawHand(c, HOUR_W, HOUR_TOP, h, p.hand, 0f)
+        if (!secondUnder) drawHand(c, MINUTE_W, MINUTE_TOP, m, p.hand, cap)
+        if (!secondUnder) drawSecond(c, s)
+    }
+
+    private fun drawSecond(c: Canvas, deg: Float) {
+        if (style.second == SecondHand.NONE) return
+        drawHand(c, SECOND_W, SECOND_TOP, deg, palette.second, if (palette.red) RED_CAP else 0f)
     }
 
     /** div.sec/.min/.hour > div.clockwise : de `top` à 146 (260 - bottom 114), arrondi 4px, ombre 0 0 3px. */
-    private fun drawHand(c: Canvas, w: Float, top: Float, deg: Float) {
+    private fun drawHand(c: Canvas, w: Float, top: Float, deg: Float, color: Int, cap: Float) {
         val s = fs
         val r = min(4f, w / 2) * s
         val rect = RectF((130 - w / 2) * s, top * s, (130 + w / 2) * s, 146 * s)
         val path = Path().apply { addRoundRect(rect, r, r, Path.Direction.CW) }
+        if (cap > 0) path.op(Path().apply { addCircle(130 * s, 130 * s, cap * s, Path.Direction.CW) }, Path.Op.UNION)
         c.save()
         c.rotate(deg, 130 * s, 130 * s)
         c.save()
         c.clipOutPath(path)
-        c.drawPath(path, blurPaint(black(0.25f), 3f))
+        c.drawPath(path, blurPaint(palette.handShadow, 3f))
         c.restore()
-        c.drawPath(path, fill(white(0.4f)))
+        c.drawPath(path, fill(color))
         c.restore()
     }
 
@@ -389,39 +508,65 @@ class FlatClockRenderer(private val context: Context) {
         val bmp = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         val s = fs
+        val p = palette
         val cx = 130 * s
         val disc = Path().apply { addCircle(cx, cx, 130 * s, Path.Direction.CW) }
 
         // #clock : fond + box-shadow inset 0 0 2px rgba(0,0,0,.5)
-        c.drawPath(disc, fill(TEAL))
+        c.drawPath(disc, fill(p.dial))
         insetShadow(c, disc, 0f, 0f, 2f, black(0.5f))
 
         // Ordre de peinture CSS : z-index auto (date, chiffres, graduations), puis .innerCenter (z 2).
-        val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = this@FlatClockRenderer.typeface }
+        val textPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        style.font.applyTo(textPaint, context)
+        // Orbitron se place comme dans le navigateur ; les autres polices et les romains, sur la hauteur des capitales.
+        val css = style.font == ClockFont.ORBITRON
 
         // div.date : top 170, 260 x 24, font 16px/24px, rgba(255,255,255,.33)
-        textPaint.textSize = 16 * s
-        textPaint.color = white(0.33f)
-        drawLine(c, textPaint, date, 0f, 170f, 260f, 24f, null)
+        if (style.date) {
+            textPaint.textSize = 16 * style.font.scale * s
+            textPaint.color = p.date
+            if (css) drawLine(c, textPaint, date, 0f, 170f, 260f, 24f, null) else drawCentered(c, textPaint, date, 130f, 182f, null)
+        }
 
         // div.digit : 36 x 36, font 24px/36px, rgba(255,255,255,.33) ; 12, 3, 6, 9 à .9 ;
         // text-shadow 0 0 2px rgba(255,255,255,.25) ; centre à 112 px, tourné vers l'extérieur.
-        textPaint.textSize = 24 * s
-        val glow = Paint(textPaint).apply { color = white(0.25f); maskFilter = blur(2f) }
+        val roman = style.digits == Digits.ROMAN
+        textPaint.textSize = 24 * style.font.scale * s * (if (!roman) 1f else if (css) 0.7f else 0.84f)
+        val glow = if (p.glow == Color.TRANSPARENT) null
+            else Paint(textPaint).apply { color = p.glow; maskFilter = blur(2f) }
         for (i in 0 until 12) {
+            val quarter = i % 3 == 0
+            val text = when (style.digits) {
+                Digits.ALL -> (if (i == 0) 12 else i).toString()
+                Digits.QUARTERS -> if (quarter) (if (i == 0) 12 else i).toString() else null
+                Digits.ROMAN -> ROMANS[i]
+                Digits.NONE -> null
+            }
             val a = Math.toRadians(270.0 + i * 30)
             val bx = (112 * cos(a) + 112).toFloat()
             val by = (112 * sin(a) + 112).toFloat()
-            textPaint.color = if (i % 3 == 0) white(0.9f) else white(0.33f)
+            textPaint.color = if (quarter) p.major else p.minor
             c.save()
             c.rotate((270f + i * 30f + 90f) % 360f, (bx + 18) * s, (by + 18) * s)
-            drawLine(c, textPaint, (if (i == 0) 12 else i).toString(), bx, by, 36f, 36f, glow)
+            if (text == null) {
+                // Sans chiffre : un index à sa place, plus long et plus large aux quarts.
+                val w = if (quarter) 2f else 1.25f
+                val h = if (quarter) 10f else 7f
+                val rect = RectF((bx + 18 - w) * s, (by + 18 - h) * s, (bx + 18 + w) * s, (by + 18 + h) * s)
+                c.drawRoundRect(rect, w * s, w * s, fill(textPaint.color))
+            } else if (css && !roman) {
+                drawLine(c, textPaint, text, bx, by, 36f, 36f, glow)
+            } else {
+                drawCentered(c, textPaint, text, bx + 18, by + 18, glow)
+            }
             c.restore()
         }
 
-        // div.unit : 2 x 8, rgba(255,255,255,.4), centre à 90 px (188/2 - 8/2), radial.
-        val unitPaint = fill(white(0.4f))
+        // div.unit : 2 x 8, rgba(255,255,255,.4), centre à 90 px (188/2 - 8/2), radial. Pas sous un index, qui le dirait deux fois.
+        val unitPaint = fill(p.unit)
         for (i in 0 until 12) {
+            if (style.digits == Digits.NONE || (style.digits == Digits.QUARTERS && i % 3 != 0)) continue
             val a = 270f + i * 30f
             val r = Math.toRadians(a.toDouble())
             val ux = (130 + 90 * cos(r)).toFloat()
@@ -436,10 +581,10 @@ class FlatClockRenderer(private val context: Context) {
         val inner = Path().apply { addCircle(cx, cx, 94 * s, Path.Direction.CW) }
         c.save()
         c.clipOutPath(inner)
-        c.drawPath(inner, blurPaint(white(0.2f), 10f))
-        c.drawPath(inner, blurPaint(black(0.2f), 3f))
+        if (p.innerGlow != Color.TRANSPARENT) c.drawPath(inner, blurPaint(p.innerGlow, 10f))
+        c.drawPath(inner, blurPaint(p.innerShadow, 3f))
         c.restore()
-        c.drawPath(inner, fill(white(0.16f)))
+        c.drawPath(inner, fill(p.inner))
         return bmp
     }
 
@@ -453,6 +598,15 @@ class FlatClockRenderer(private val context: Context) {
         val tw = p.measureText(text)
         val left = x * s + max(0f, (w * s - tw) / 2)
         val baseline = y * s + (h * s - (fm.descent - fm.ascent)) / 2 - fm.ascent
+        glow?.let { c.drawText(text, left, baseline, it) }
+        c.drawText(text, left, baseline, p)
+    }
+
+    /** Texte centré sur (x, y) : en largeur par son avance, en hauteur par celle de ses capitales. */
+    private fun drawCentered(c: Canvas, p: Paint, text: String, x: Float, y: Float, glow: Paint?) {
+        val cap = Rect().also { p.getTextBounds("H", 0, 1, it) }
+        val left = x * fs - p.measureText(text) / 2
+        val baseline = y * fs + cap.height() / 2f
         glow?.let { c.drawText(text, left, baseline, it) }
         c.drawText(text, left, baseline, p)
     }
@@ -471,14 +625,30 @@ class FlatClockRenderer(private val context: Context) {
         return bmp
     }
 
+    /**
+     * #reflet : background-size 360px, « ellipse at center » = farthest-corner, rayon 180 * racine(2), blanc .42 au
+     * centre. Invisible sur un cadran clair : c'est alors le pourtour qui s'assombrit.
+     */
+    private fun buildRefletPaint(): Paint {
+        val g = style.glass / 100f
+        val (center, edge) = if (palette.light) black(0f) to black(0.24f * g) else white(0.42f * g) to white(0f)
+        val gradient = RadialGradient(
+            180f, 180f, (180 * sqrt(2.0)).toFloat(),
+            intArrayOf(center, center, edge, edge), floatArrayOf(0f, 0.08f, 0.70f, 1f), Shader.TileMode.CLAMP,
+        )
+        return Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = gradient }
+    }
+
     /** #reflet (emboss) : box-shadow inset 0 0 5px, inset 5px 10px 10px, inset -5px -10px 10px, blanc .2. */
     private fun buildRefletRim(n: Int): Bitmap {
         val bmp = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         val disc = Path().apply { addCircle(130 * fs, 130 * fs, 130 * fs, Path.Direction.CW) }
-        insetShadow(c, disc, 0f, 0f, 5f, white(0.2f))
-        insetShadow(c, disc, 5f, 10f, 10f, white(0.2f))
-        insetShadow(c, disc, -5f, -10f, 10f, white(0.2f))
+        val g = style.glass / 100f
+        val color = if (palette.light) black(0.1f * g) else white(0.2f * g)
+        insetShadow(c, disc, 0f, 0f, 5f, color)
+        insetShadow(c, disc, 5f, 10f, 10f, color)
+        insetShadow(c, disc, -5f, -10f, 10f, color)
         return bmp
     }
 
@@ -511,7 +681,4 @@ class FlatClockRenderer(private val context: Context) {
 
     /** Skia : sigma = 0.57735 * rayon + 0.5. */
     private fun sigmaToRadius(sigma: Float) = max(0.1f, (sigma - 0.5f) / 0.57735f)
-
-    private fun white(a: Float) = Color.argb((a * 255).roundToInt(), 255, 255, 255)
-    private fun black(a: Float) = Color.argb((a * 255).roundToInt(), 0, 0, 0)
 }

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Généré par tools/gen-clock3d-hands.py : widget_clock3d.xml avec d'autres aiguilles. Ne pas modifier à la main. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/body3d"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="centerInside" />
+
+    <AnalogClock
+        android:id="@+id/clock3d"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:dial="@drawable/clock3d_dial_v3"
+        android:hand_hour="@drawable/clock3d_hand_hour_noir_v4"
+        android:hand_minute="@drawable/clock3d_hand_minute_noir_v4"
+        android:hand_second="@drawable/clock3d_hand_second_noir_v4" />
+
+    <ImageView
+        android:id="@+id/reflet3d"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="centerInside" />
+</FrameLayout>

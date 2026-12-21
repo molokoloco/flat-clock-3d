@@ -1,11 +1,14 @@
 package fr.julienweb.horloge.wallpaper
 
+import android.app.KeyguardManager
+import android.app.WallpaperManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.content.pm.ApplicationInfo
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -15,6 +18,8 @@ import android.view.Choreographer
 import android.view.SurfaceHolder
 import fr.julienweb.horloge.ClockPrefs
 import fr.julienweb.horloge.ClockStyle
+import fr.julienweb.horloge.Screen
+import fr.julienweb.horloge.Spot
 
 /**
  * « L'horloge de mes rêves » : flatClock3d en fond d'écran animé.
@@ -22,6 +27,10 @@ import fr.julienweb.horloge.ClockStyle
  * Rien ne tourne quand le fond n'est pas visible : capteur désinscrit, aucune image demandée.
  * Visible et immobile : une image par seconde (la trotteuse saute, comme en 2013).
  * En mouvement : une image par vsync tant que l'écusson n'a pas rejoint sa cible ([TiltTracker]).
+ *
+ * Une place par écran ([Screen], 3.1). Posé à part sur l'accueil et sur le verrouillage, le fond a un moteur par
+ * écran, et chacun sait lequel il dessine (getWallpaperFlags, Android 14+). Posé d'un coup sur les deux, un seul
+ * moteur les sert : il suit alors le verrouillage, et au déverrouillage la montre glisse vers sa place d'accueil.
  */
 class FlatClockWallpaperService : WallpaperService() {
 
@@ -31,6 +40,8 @@ class FlatClockWallpaperService : WallpaperService() {
         /** Recette (APK de débogage) : adb shell am broadcast -a fr.julienweb.horloge.DEBUG_TILT --ef rx 15 --ef ry -15 */
         const val ACTION_DEBUG_TILT = "fr.julienweb.horloge.DEBUG_TILT"
         private const val TAG = "FlatClock"
+        /** Durée du glissement d'une place à l'autre (fond commun aux deux écrans). */
+        private const val GLIDE_MS = 450L
     }
 
     inner class ClockEngine : Engine(), Choreographer.FrameCallback,
@@ -40,6 +51,7 @@ class FlatClockWallpaperService : WallpaperService() {
         private val tilt = TiltTracker(this@FlatClockWallpaperService) { requestFrame() }
         private val prefs = ClockPrefs.of(this@FlatClockWallpaperService)
         private val handler = Handler(Looper.getMainLooper())
+        private val keyguard = getSystemService(KeyguardManager::class.java)
 
         private var visible = false
         private var hasSurface = false
@@ -50,9 +62,17 @@ class FlatClockWallpaperService : WallpaperService() {
         private var photoDirty = true
 
         private var debugReceiver: BroadcastReceiver? = null
+        private var screenReceiver: BroadcastReceiver? = null
+
+        /** Écran dessiné et place de la montre ; glide : place de départ d'un glissement en cours. */
+        private var screen: Screen? = null
+        private var spot = Spot(ClockPrefs.DEFAULT_SIZE, ClockPrefs.DEFAULT_POS_X, ClockPrefs.DEFAULT_POS)
+        private var glide: FloatArray? = null
+        private var glideStart = 0L
 
         private val tick = object : Runnable {
             override fun run() {
+                followScreen()
                 requestFrame()
                 // Prochaine seconde pile (+5 ms de marge).
                 handler.postDelayed(this, 1005 - System.currentTimeMillis() % 1000)
@@ -64,11 +84,13 @@ class FlatClockWallpaperService : WallpaperService() {
             setTouchEventsEnabled(false)
             setOffsetNotificationsEnabled(false)
             prefs.registerOnSharedPreferenceChangeListener(this)
+            registerScreen()
             if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) registerDebug()
         }
 
         override fun onDestroy() {
             prefs.unregisterOnSharedPreferenceChangeListener(this)
+            screenReceiver?.let { unregisterReceiver(it) }
             debugReceiver?.let { unregisterReceiver(it) }
             stopAll()
             super.onDestroy()
@@ -96,6 +118,8 @@ class FlatClockWallpaperService : WallpaperService() {
         override fun onVisibilityChanged(v: Boolean) {
             visible = v
             if (v) {
+                // Rendu visible : la montre est déjà à la place de cet écran, sans glisser.
+                prefsDirty = true
                 applyPrefs()
                 tilt.start()
                 handler.removeCallbacks(tick)
@@ -118,20 +142,90 @@ class FlatClockWallpaperService : WallpaperService() {
             requestFrame()
         }
 
+        /** Android 14+ : le fond de cet écran a été changé ailleurs (ce moteur peut ne plus servir qu'un écran). */
+        override fun onWallpaperFlagsChanged(which: Int) {
+            super.onWallpaperFlagsChanged(which)
+            prefsDirty = true
+            requestFrame()
+        }
+
         /** Ne relit la photo que si elle a changé : la décoder à chaque cran de curseur ferait saccader. */
         private fun applyPrefs() {
             if (!prefsDirty) return
             prefsDirty = false
-            renderer.sizeFraction = prefs.getInt(ClockPrefs.KEY_SIZE, ClockPrefs.DEFAULT_SIZE) / 100f
-            renderer.verticalFraction = prefs.getInt(ClockPrefs.KEY_POS, ClockPrefs.DEFAULT_POS) / 100f
-            renderer.horizontalFraction = prefs.getInt(ClockPrefs.KEY_POS_X, ClockPrefs.DEFAULT_POS_X) / 100f
             renderer.style = ClockStyle.load(prefs)
             tilt.force = prefs.getInt(ClockPrefs.KEY_MOTION, ClockPrefs.DEFAULT_MOTION) / 100.0
             if (photoDirty) {
                 photoDirty = false
                 renderer.setPhoto(getFileStreamPath(ClockPrefs.PHOTO_FILE))
             }
-            renderer.relayout()
+            val s = screenNow()
+            screen = s
+            spot = Spot.load(prefs, s)
+            glide = null
+            place(spot.size / 100f, spot.x / 100f, spot.y / 100f, sharp = true)
+        }
+
+        // ------------------------------------------------------------ écran
+
+        /**
+         * Écran que dessine ce moteur. Un fond posé sur un seul écran le dit (Android 14+) ; un fond commun aux deux
+         * (ou l'aperçu) suit le verrouillage.
+         */
+        private fun screenNow(): Screen {
+            val which = if (Build.VERSION.SDK_INT >= 34) wallpaperFlags else 0
+            return when (which) {
+                WallpaperManager.FLAG_LOCK -> Screen.LOCK
+                WallpaperManager.FLAG_SYSTEM -> Screen.HOME
+                else -> if (!isPreview && keyguard.isKeyguardLocked) Screen.LOCK else Screen.HOME
+            }
+        }
+
+        /** Le verrouillage a changé sous un fond commun aux deux écrans : la montre glisse vers l'autre place. */
+        private fun followScreen() {
+            if (!visible || screen == null) return
+            val s = screenNow()
+            if (s == screen) return
+            screen = s
+            val to = Spot.load(prefs, s)
+            if (to == spot) return
+            glide = floatArrayOf(renderer.sizeFraction, renderer.horizontalFraction, renderer.verticalFraction)
+            glideStart = SystemClock.uptimeMillis()
+            spot = to
+            Log.i(TAG, "écran ${s.id} : glisse vers $to")
+            requestFrame()
+        }
+
+        /** Un pas du glissement ; vrai tant qu'il n'est pas fini. Bitmaps gardés, refaits nets à l'arrivée. */
+        private fun stepGlide(): Boolean {
+            val from = glide ?: return false
+            val t = ((SystemClock.uptimeMillis() - glideStart) / GLIDE_MS.toFloat()).coerceIn(0f, 1f)
+            val e = t * t * (3 - 2 * t)
+            fun mix(a: Float, b: Int) = a + (b / 100f - a) * e
+            place(mix(from[0], spot.size), mix(from[1], spot.x), mix(from[2], spot.y), sharp = t >= 1f)
+            if (t >= 1f) glide = null
+            return glide != null
+        }
+
+        private fun place(size: Float, x: Float, y: Float, sharp: Boolean) {
+            renderer.sizeFraction = size
+            renderer.horizontalFraction = x
+            renderer.verticalFraction = y
+            renderer.relayout(sharp)
+        }
+
+        /** Écran allumé, éteint, déverrouillé : le verrouillage a pu changer. Diffusions du système seulement. */
+        private fun registerScreen() {
+            val r = object : BroadcastReceiver() {
+                override fun onReceive(c: Context, i: Intent) = followScreen()
+            }
+            val filter = IntentFilter().apply {
+                addAction(Intent.ACTION_USER_PRESENT)
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_SCREEN_OFF)
+            }
+            registerReceiver(r, filter, if (Build.VERSION.SDK_INT >= 33) Context.RECEIVER_NOT_EXPORTED else 0)
+            screenReceiver = r
         }
 
         // ------------------------------------------------------------ images
@@ -146,8 +240,9 @@ class FlatClockWallpaperService : WallpaperService() {
             framePending = false
             if (!visible || !hasSurface) return
             val settled = tilt.step(frameTimeNanos)
+            val gliding = stepGlide()
             drawNow()
-            if (!settled) requestFrame()
+            if (!settled || gliding) requestFrame()
         }
 
         private fun drawNow() {

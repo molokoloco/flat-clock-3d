@@ -79,6 +79,10 @@
 
     <string name="wallpaper_note">Ces réglages ne touchent pas au widget, posé sans fond sur votre accueil.</string>
     <string name="label_image">Image de fond</string>
+    <string name="label_screen">Écran</string>
+    <string name="screen_lock">Verrouillage</string>
+    <string name="screen_home">Accueil</string>
+    <string name="screen_hint">Position et taille se règlent pour chaque écran. L\'aperçu montre celui choisi.</string>
     <string name="label_position">Position</string>
     <string name="position_hint">Vous pouvez aussi faire glisser la montre dans l\'aperçu.</string>
     <string name="place_center">Au centre</string>
@@ -89,6 +93,10 @@
     <string name="label_motion">Mouvement 3D</string>
     <string name="motion_none">Immobile</string>
     <string name="percent">%1$d\u00A0%%</string>
+
+    <string name="menu_alarm">Alarmes</string>
+    <string name="menu_settings">Réglages de la montre</string>
+    <string name="menu_no_clock">Aucune appli Horloge ne répond sur ce téléphone.</string>
 
     <string name="section_other">Autre widget</string>
     <string name="other_note">Horloge de précision : un cadran noir ou blanc, sobre, que ces réglages ne changent pas.</string>

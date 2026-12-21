@@ -50,6 +50,10 @@ import kotlin.math.roundToInt
 class MainActivity : Activity() {
 
     private val prefs by lazy { ClockPrefs.of(this) }
+    /** État de l'écran des réglages seul, à part : le fond animé n'a pas à se relire quand il change. */
+    private val ui by lazy { getSharedPreferences("reglages", MODE_PRIVATE) }
+    /** Écran dont on règle la place et la taille ; l'aperçu le montre. */
+    private var editing = Screen.LOCK
     private val preview by lazy { findViewById<ClockPreviewView>(R.id.preview) }
     private val background = Executors.newSingleThreadExecutor()
 
@@ -67,6 +71,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         style = ClockStyle.load(prefs)
+        editing = Screen.entries.firstOrNull { it.id == ui.getString("ecran", null) } ?: Screen.LOCK
         setContentView(R.layout.activity_main)
         bindPresets()
         bindDial()
@@ -86,9 +91,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        preview.size = prefs.getInt(ClockPrefs.KEY_SIZE, ClockPrefs.DEFAULT_SIZE)
-        preview.posX = prefs.getInt(ClockPrefs.KEY_POS_X, ClockPrefs.DEFAULT_POS_X)
-        preview.posY = prefs.getInt(ClockPrefs.KEY_POS, ClockPrefs.DEFAULT_POS)
+        showSpot()
         preview.motion = prefs.getInt(ClockPrefs.KEY_MOTION, ClockPrefs.DEFAULT_MOTION)
         show(ClockStyle.load(prefs))
         loadPhoto()
@@ -309,14 +312,29 @@ class MainActivity : Activity() {
         }
         refreshers += { clear.isEnabled = getFileStreamPath(ClockPrefs.PHOTO_FILE).exists() }
 
+        // Écran réglé : place et taille sont propres au verrouillage et à l'accueil.
+        val screens = findViewById<RadioGroup>(R.id.screen)
+        Screen.entries.forEachIndexed { i, s ->
+            screens.getChildAt(i).apply {
+                tag = "ecran:${s.id}"
+                setOnClickListener {
+                    editing = s
+                    ui.edit().putString("ecran", s.id).apply()
+                    showSpot()
+                    refreshers.forEach { it() }
+                    preview.glimpse()
+                }
+            }
+        }
+        refreshers += { screens.check(screens.getChildAt(Screen.entries.indexOf(editing)).id) }
+
         // Emplacements tout faits, curseurs, ou montre déplacée du doigt dans l'aperçu : trois façons, mêmes préférences.
         val places = findViewById<RadioGroup>(R.id.placement)
         fun place(size: Int, x: Int, y: Int) {
             preview.size = size
             preview.posX = x
             preview.posY = y
-            prefs.edit().putInt(ClockPrefs.KEY_SIZE, size).putInt(ClockPrefs.KEY_POS_X, x).putInt(ClockPrefs.KEY_POS, y)
-                .apply()
+            Spot(size, x, y).save(prefs, editing)
             refreshers.forEach { it() }
         }
         Placement.entries.forEachIndexed { i, p ->
@@ -336,22 +354,33 @@ class MainActivity : Activity() {
         }
         preview.onMoved = { x, y -> place(preview.size, x, y) }
 
-        fun bar(bar: Int, value: Int, label: Int, range: IntRange, key: String, def: Int, text: (Int) -> String,
-                live: (Int) -> Unit, hold: (Boolean) -> Unit) = slider(
-            bar, value, label, range, get = { prefs.getInt(key, def) }, text = text,
+        fun bar(bar: Int, value: Int, label: Int, range: IntRange, get: () -> Int, put: (Int) -> Unit,
+                text: (Int) -> String, live: (Int) -> Unit, hold: (Boolean) -> Unit) = slider(
+            bar, value, label, range, get = get, text = text,
             live = live,
-            commit = { live(it); prefs.edit().putInt(key, it).apply(); refreshers.forEach { r -> r() } },
+            commit = { live(it); put(it); refreshers.forEach { r -> r() } },
             hold = hold,
         )
-        bar(R.id.size_bar, R.id.size_value, R.string.label_size, 30..95, ClockPrefs.KEY_SIZE, ClockPrefs.DEFAULT_SIZE,
-            ::percent, { preview.size = it }, preview::showScreen)
-        bar(R.id.pos_x_bar, R.id.pos_x_value, R.string.label_pos_x, ClockPreviewView.RANGE, ClockPrefs.KEY_POS_X,
-            ClockPrefs.DEFAULT_POS_X, ::percent, { preview.posX = it }, preview::showScreen)
-        bar(R.id.pos_bar, R.id.pos_value, R.string.label_pos_y, ClockPreviewView.RANGE, ClockPrefs.KEY_POS,
-            ClockPrefs.DEFAULT_POS, ::percent, { preview.posY = it }, preview::showScreen)
-        bar(R.id.motion_bar, R.id.motion_value, R.string.label_motion, 0..200, ClockPrefs.KEY_MOTION,
-            ClockPrefs.DEFAULT_MOTION, { if (it == 0) getString(R.string.motion_none) else percent(it) },
+        fun spot() = Spot.load(prefs, editing)
+        bar(R.id.size_bar, R.id.size_value, R.string.label_size, 30..95, { spot().size },
+            { spot().copy(size = it).save(prefs, editing) }, ::percent, { preview.size = it }, preview::showScreen)
+        bar(R.id.pos_x_bar, R.id.pos_x_value, R.string.label_pos_x, ClockPreviewView.RANGE, { spot().x },
+            { spot().copy(x = it).save(prefs, editing) }, ::percent, { preview.posX = it }, preview::showScreen)
+        bar(R.id.pos_bar, R.id.pos_value, R.string.label_pos_y, ClockPreviewView.RANGE, { spot().y },
+            { spot().copy(y = it).save(prefs, editing) }, ::percent, { preview.posY = it }, preview::showScreen)
+        bar(R.id.motion_bar, R.id.motion_value, R.string.label_motion, 0..200,
+            { prefs.getInt(ClockPrefs.KEY_MOTION, ClockPrefs.DEFAULT_MOTION) },
+            { prefs.edit().putInt(ClockPrefs.KEY_MOTION, it).apply() },
+            { if (it == 0) getString(R.string.motion_none) else percent(it) },
             { preview.motion = it }, preview::showMotion)
+    }
+
+    /** L'aperçu prend la place et la taille de l'écran réglé. */
+    private fun showSpot() {
+        val s = Spot.load(prefs, editing)
+        preview.size = s.size
+        preview.posX = s.x
+        preview.posY = s.y
     }
 
     private fun percent(v: Int) = getString(R.string.percent, v)

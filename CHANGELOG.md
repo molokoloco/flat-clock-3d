@@ -2,6 +2,17 @@
 
 Versions distribuées, la plus récente en haut. Android 12 au moins, aucune permission demandée.
 
+## 3.1 — 21/12/2026 (site)
+
+`versionCode` 5
+
+### Ajouté
+- Une place et une taille par écran, verrouillage et accueil.
+- Menu au toucher du widget : alarmes, réglages.
+
+### Corrigé
+- Trotteuse jusqu'au bord du cadran intérieur.
+
 ## 3.0 — 20/12/2026 (site)
 
 `versionCode` 4

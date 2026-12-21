@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Menu ouvert par un toucher sur le widget « Horloge 3D » (WidgetMenuActivity). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/menu_root"
+    android:layout_width="280dp"
+    android:layout_height="wrap_content"
+    android:background="@drawable/menu_card"
+    android:elevation="8dp"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <Button
+        android:id="@+id/menu_alarm"
+        style="@style/ActionButton.Primary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/menu_alarm" />
+
+    <Button
+        android:id="@+id/menu_settings"
+        style="@style/ActionButton.Secondary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="@string/menu_settings" />
+</LinearLayout>

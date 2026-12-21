@@ -327,6 +327,31 @@
 
                 <TextView
                     style="@style/Label"
+                    android:text="@string/label_screen" />
+            </LinearLayout>
+
+            <RadioGroup
+                android:id="@+id/screen"
+                style="@style/Segment">
+
+                <RadioButton
+                    style="@style/Segment.Option"
+                    android:text="@string/screen_lock" />
+
+                <RadioButton
+                    style="@style/Segment.Option"
+                    android:text="@string/screen_home" />
+            </RadioGroup>
+
+            <TextView
+                style="@style/Note"
+                android:layout_marginTop="8dp"
+                android:text="@string/screen_hint" />
+            <LinearLayout
+                style="@style/Row">
+
+                <TextView
+                    style="@style/Label"
                     android:text="@string/label_position" />
             </LinearLayout>
 

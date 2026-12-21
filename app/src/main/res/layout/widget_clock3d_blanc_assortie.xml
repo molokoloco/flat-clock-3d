@@ -18,7 +18,7 @@
         android:dial="@drawable/clock3d_dial_v3"
         android:hand_hour="@drawable/clock3d_hand_hour_blanc_v4"
         android:hand_minute="@drawable/clock3d_hand_minute_blanc_v4"
-        android:hand_second="@drawable/clock3d_hand_second_blanc_v4" />
+        android:hand_second="@drawable/clock3d_hand_second_blanc_v5" />
 
     <ImageView
         android:id="@+id/reflet3d"

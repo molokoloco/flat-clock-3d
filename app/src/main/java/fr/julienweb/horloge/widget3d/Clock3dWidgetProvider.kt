@@ -16,7 +16,6 @@ import android.util.Log
 import android.widget.RemoteViews
 import fr.julienweb.horloge.ClockStyle
 import fr.julienweb.horloge.Ink
-import fr.julienweb.horloge.MainActivity
 import fr.julienweb.horloge.R
 import fr.julienweb.horloge.SecondHand
 import fr.julienweb.horloge.wallpaper.FlatClockRenderer
@@ -28,7 +27,7 @@ import java.util.concurrent.Executors
  * fond d'écran animé et avec les mêmes réglages ([ClockStyle]), posé sur le fond d'accueil (transparent, ombre portée
  * comprise). Un widget ne lit pas le capteur et ne redessine pas image par image : l'AnalogClock du système fait
  * tourner les aiguilles (ressources PNG à la même échelle). On ne redessine que pour la date, à minuit, et quand un
- * réglage change. Toucher le widget ouvre les réglages.
+ * réglage change. Toucher le widget ouvre un petit menu : alarmes, réglages ([WidgetMenuActivity]).
  */
 class Clock3dWidgetProvider : AppWidgetProvider() {
 
@@ -91,7 +90,7 @@ class Clock3dWidgetProvider : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, layout).apply {
                 setImageViewBitmap(R.id.body3d, layers.body)
                 setImageViewBitmap(R.id.reflet3d, layers.reflet)
-                setOnClickPendingIntent(R.id.reflet3d, settingsIntent(context))
+                setOnClickPendingIntent(R.id.reflet3d, menuIntent(context))
             }
             manager.updateAppWidget(ids, views)
             if (style.date) scheduleMidnight(context)
@@ -142,10 +141,14 @@ class Clock3dWidgetProvider : AppWidgetProvider() {
             }
         }
 
-        private fun settingsIntent(context: Context): PendingIntent = PendingIntent.getActivity(
-            context, 1,
-            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        /**
+         * Modifiable : le lanceur y ajoute la place du widget (sourceBounds), où le menu s'ouvre. Intention explicite,
+         * vers une activité non exportée de l'appli : rien d'autre ne peut en être tiré.
+         */
+        private fun menuIntent(context: Context): PendingIntent = PendingIntent.getActivity(
+            context, 2,
+            Intent(context, WidgetMenuActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
         private fun midnightIntent(context: Context): PendingIntent = PendingIntent.getBroadcast(

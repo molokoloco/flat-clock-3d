@@ -13,8 +13,8 @@ android {
         applicationId = "fr.julienweb.horloge"
         minSdk = 31 // trotteuse d'AnalogClock (hand_second) : Android 12
         targetSdk = 35
-        versionCode = 4
-        versionName = "3.0"
+        versionCode = 5
+        versionName = "3.1"
     }
 
     // Clé release hors git : signing/keystore.properties (storeFile, storePassword, keyAlias, keyPassword).

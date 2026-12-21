@@ -24,6 +24,7 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
@@ -74,6 +75,15 @@ class FlatClockRenderer(private val context: Context) {
         private const val MINUTE_TOP = 52f
         private const val SECOND_W = 2f
         private const val SECOND_TOP = 36f
+        /** div.innerCenter : rayon du cadran intérieur. La trotteuse (130 - SECOND_TOP) va jusqu'à son bord. */
+        const val INNER_R = 94f
+        /**
+         * Le cercle du cadran intérieur, et le bout de la trotteuse qui le suit, en segments droits : Skia découpe
+         * un arc en segments selon sa rotation, à ±0,37 px près (mesuré le 21/12/2026) ; un polygone de
+         * CIRCLE_STEPS côtés s'écarte du cercle de 0,004 px au plus (cadran de 2048 px).
+         */
+        private const val CIRCLE_STEPS = 1024
+        private const val TIP_STEPS = 8
         /** Moyeu des aiguilles pleines et de la trotteuse rouge (rayon) ; les translucides de 2013 n'en ont pas. */
         private const val CAP = 6f
         private const val RED_CAP = 3.5f
@@ -484,16 +494,70 @@ class FlatClockRenderer(private val context: Context) {
 
     private fun drawSecond(c: Canvas, deg: Float) {
         if (style.second == SecondHand.NONE) return
-        drawHand(c, SECOND_W, SECOND_TOP, deg, palette.second, if (palette.red) RED_CAP else 0f)
+        drawHand(c, secondPath(fs, if (palette.red) RED_CAP else 0f), deg, palette.second)
     }
 
-    /** div.sec/.min/.hour > div.clockwise : de `top` à 146 (260 - bottom 114), arrondi 4px, ombre 0 0 3px. */
-    private fun drawHand(c: Canvas, w: Float, top: Float, deg: Float, color: Int, cap: Float) {
-        val s = fs
+    private fun drawHand(c: Canvas, w: Float, top: Float, deg: Float, color: Int, cap: Float) =
+        drawHand(c, handPath(fs, w, top, cap), deg, color)
+
+    /** div.sec/.min/.hour > div.clockwise : de `top` à 146 (260 - bottom 114), arrondi 4px. [s] : px par px CSS. */
+    private fun handPath(s: Float, w: Float, top: Float, cap: Float): Path {
         val r = min(4f, w / 2) * s
         val rect = RectF((130 - w / 2) * s, top * s, (130 + w / 2) * s, 146 * s)
         val path = Path().apply { addRoundRect(rect, r, r, Path.Direction.CW) }
         if (cap > 0) path.op(Path().apply { addCircle(130 * s, 130 * s, cap * s, Path.Direction.CW) }, Path.Op.UNION)
+        return path
+    }
+
+    private var secondCache: Path? = null
+    private var secondCacheKey = 0f to 0f
+
+    /**
+     * La trotteuse, à midi. En 2013 son bout arrondi ne touchait le bord du cadran intérieur qu'en son milieu. Ici
+     * son bout est l'arc de ce cercle entre ses deux flancs, sur les points exacts du cercle que peint buildFaceBase :
+     * à toute taille et sous tout angle, elle s'arrête au bord, sur toute sa largeur. Talon rond (rayon = demi-largeur,
+     * l'arrondi 4px de 2013), moyeu de [cap]. [edge] faux : la trotteuse de 2013 (recette).
+     */
+    fun secondPath(s: Float, cap: Float = 0f, edge: Boolean = true): Path {
+        if (!edge) return handPath(s, SECOND_W, SECOND_TOP, cap)
+        secondCache?.let { if (secondCacheKey == s to cap) return it }
+        val a = 130.0 * s
+        val hw = SECOND_W / 2.0 * s
+        val radius = INNER_R.toDouble() * s
+        val phi = asin(hw / radius)
+        val path = Path()
+        for (i in 0..TIP_STEPS) {
+            val f = -phi + 2 * phi * i / TIP_STEPS
+            val x = (a + radius * sin(f)).toFloat()
+            val y = (a - radius * cos(f)).toFloat()
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        val heel = (146.0 * s - hw).toFloat()
+        path.lineTo((a + hw).toFloat(), heel)
+        path.arcTo(RectF((a - hw).toFloat(), (heel - hw).toFloat(), (a + hw).toFloat(), (heel + hw).toFloat()), 0f, 180f, false)
+        path.close()
+        if (cap > 0) path.op(Path().apply { addCircle(130 * s, 130 * s, cap * s, Path.Direction.CW) }, Path.Op.UNION)
+        secondCache = path
+        secondCacheKey = s to cap
+        return path
+    }
+
+    /** div.innerCenter, en px pour [s] px par px CSS : polygone de CIRCLE_STEPS côtés. */
+    fun innerCircle(s: Float) = Path().apply {
+        val a = 130.0 * s
+        val radius = INNER_R.toDouble() * s
+        for (i in 0 until CIRCLE_STEPS) {
+            val f = 2 * Math.PI * i / CIRCLE_STEPS
+            val x = (a + radius * sin(f)).toFloat()
+            val y = (a - radius * cos(f)).toFloat()
+            if (i == 0) moveTo(x, y) else lineTo(x, y)
+        }
+        close()
+    }
+
+    /** Une aiguille et son ombre 0 0 3px (hors d'elle), tournée de [deg] autour de l'axe. */
+    private fun drawHand(c: Canvas, path: Path, deg: Float, color: Int) {
+        val s = fs
         c.save()
         c.rotate(deg, 130 * s, 130 * s)
         c.save()
@@ -578,7 +642,7 @@ class FlatClockRenderer(private val context: Context) {
         }
 
         // div.innerCenter : 188 px, rgba(255,255,255,.16), box-shadow 0 0 3px rgba(0,0,0,.2), 0 0 10px rgba(255,255,255,.2)
-        val inner = Path().apply { addCircle(cx, cx, 94 * s, Path.Direction.CW) }
+        val inner = innerCircle(s)
         c.save()
         c.clipOutPath(inner)
         if (p.innerGlow != Color.TRANSPARENT) c.drawPath(inner, blurPaint(p.innerGlow, 10f))

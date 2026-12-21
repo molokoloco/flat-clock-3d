@@ -171,7 +171,42 @@ enum class Placement(val id: String, val size: Int, val x: Int, val y: Int) {
     /** Celui de la démo de 2013, et de la 2.1. */
     CENTER("centre", ClockPrefs.DEFAULT_SIZE, ClockPrefs.DEFAULT_POS_X, ClockPrefs.DEFAULT_POS),
     /** La place et la taille d'un widget 2 x 2 en haut à gauche de l'accueil, à côté de la météo. */
-    TOP_LEFT("haut-gauche", 47, 31, 21),
+    TOP_LEFT("haut-gauche", 47, 31, 21);
+
+    val spot get() = Spot(size, x, y)
+}
+
+/**
+ * Les deux écrans du fond animé, chacun avec sa place et sa taille de montre (3.1). L'accueil garde les clés de la
+ * 2.1 et de la 3.0 ; le verrouillage a les siennes, et tant qu'il n'a pas été réglé, il reprend celles de l'accueil.
+ */
+enum class Screen(val id: String, val sizeKey: String, val xKey: String, val yKey: String) {
+    LOCK("verrouillage", "lock_size", "lock_pos_x", "lock_pos"),
+    HOME("accueil", ClockPrefs.KEY_SIZE, ClockPrefs.KEY_POS_X, ClockPrefs.KEY_POS),
+}
+
+/** Place de la montre sur un écran : taille en % du plus petit côté, centre en % de la largeur et de la hauteur. */
+data class Spot(val size: Int, val x: Int, val y: Int) {
+
+    fun save(prefs: SharedPreferences, screen: Screen) {
+        prefs.edit().putInt(screen.sizeKey, size).putInt(screen.xKey, x).putInt(screen.yKey, y).apply()
+    }
+
+    companion object {
+        fun load(prefs: SharedPreferences, screen: Screen): Spot {
+            val home = Spot(
+                prefs.getInt(ClockPrefs.KEY_SIZE, ClockPrefs.DEFAULT_SIZE),
+                prefs.getInt(ClockPrefs.KEY_POS_X, ClockPrefs.DEFAULT_POS_X),
+                prefs.getInt(ClockPrefs.KEY_POS, ClockPrefs.DEFAULT_POS),
+            )
+            if (screen == Screen.HOME) return home
+            return Spot(
+                prefs.getInt(screen.sizeKey, home.size),
+                prefs.getInt(screen.xKey, home.x),
+                prefs.getInt(screen.yKey, home.y),
+            )
+        }
+    }
 }
 
 /** Préférences `flatclock`, partagées par le fond animé, le widget et les réglages. Clés de la 2.1 conservées. */

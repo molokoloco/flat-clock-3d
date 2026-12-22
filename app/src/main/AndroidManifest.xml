@@ -38,18 +38,8 @@
             android:taskAffinity=""
             android:theme="@style/MenuTheme" />
 
-        <receiver
-            android:name=".ClockWidgetProvider"
-            android:exported="false"
-            android:label="@string/widget_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/clock_widget_info" />
-        </receiver>
-
+        <!-- Ordre des widgets dans la liste du lanceur (HyperOS suit le manifeste) : Horloge 3D d'abord, Horloge de
+             précision en dernier. -->
         <receiver
             android:name=".widget3d.Clock3dWidgetProvider"
             android:exported="false"
@@ -76,6 +66,18 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/menu_zone_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".ClockWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/clock_widget_info" />
         </receiver>
 
         <service

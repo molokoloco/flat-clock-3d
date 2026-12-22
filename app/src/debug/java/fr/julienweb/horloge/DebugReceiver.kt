@@ -44,6 +44,7 @@ import kotlin.math.sin
  *     … --es cmd deplace --es vue preview --ef x1 .4 --ef y1 .3 [--ez tenu true]
  *     … --es cmd leve                     # lève le doigt resté posé
  *     … --es cmd haut --ei v 600          # défilement du panneau, en dp
+ *     … --es cmd police --ef v 1.3        # taille du texte de l'appli seule, puis l'activité recréée ; 0 = système
  *
  * 3.1 :
  *     … --es cmd trotteuse                # bout de la trotteuse contre bord du cadran -> files/trotteuse.txt
@@ -106,6 +107,11 @@ class DebugReceiver : BroadcastReceiver() {
             "haut" -> DebugInit.current?.get()?.let { a ->
                 val px = intent.getIntExtra("v", 0) * a.resources.displayMetrics.density
                 a.findViewById<ScrollView>(R.id.panel).scrollTo(0, px.toInt())
+            }
+            // Retenue même appli en arrière-plan : l'écran suivant la prend en s'ouvrant.
+            "police" -> {
+                DebugInit.fontScale = intent.getFloatExtra("v", 0f)
+                DebugInit.current?.get()?.recreate()
             }
             else -> Log.w(TAG, "commande inconnue : $cmd")
         }

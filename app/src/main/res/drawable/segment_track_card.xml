@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piste des boutons accolés dans la carte à onglets : le ton du fond, sinon elle se confond avec la carte. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="@color/ui_ground" />
+    <corners android:radius="14dp" />
+</shape>

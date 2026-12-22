@@ -70,6 +70,10 @@ class FlatClockWallpaperService : WallpaperService() {
         private var glide: FloatArray? = null
         private var glideStart = 0L
 
+        /** Écran allumé, passage du trait pas encore joué ; heure de départ du passage en cours (0 = aucun). */
+        private var sweepDue = false
+        private var sweepStart = 0L
+
         private val tick = object : Runnable {
             override fun run() {
                 followScreen()
@@ -124,6 +128,7 @@ class FlatClockWallpaperService : WallpaperService() {
                 tilt.start()
                 handler.removeCallbacks(tick)
                 handler.post(tick)
+                startSweep()
             } else {
                 stopAll()
             }
@@ -134,11 +139,13 @@ class FlatClockWallpaperService : WallpaperService() {
             handler.removeCallbacks(tick)
             if (framePending) Choreographer.getInstance().removeFrameCallback(this)
             framePending = false
+            sweepStart = 0L
+            renderer.streakSweep = 1f
         }
 
         override fun onSharedPreferenceChanged(p: SharedPreferences?, key: String?) {
             prefsDirty = true
-            if (key == null || key == ClockPrefs.KEY_PHOTO) photoDirty = true
+            if (key == null || Screen.entries.any { it.photoKey == key }) photoDirty = true
             requestFrame()
         }
 
@@ -149,7 +156,7 @@ class FlatClockWallpaperService : WallpaperService() {
             requestFrame()
         }
 
-        /** Ne relit la photo que si elle a changé : la décoder à chaque cran de curseur ferait saccader. */
+        /** Ne relit les images que si l'une a changé : les décoder à chaque cran de curseur ferait saccader. */
         private fun applyPrefs() {
             if (!prefsDirty) return
             prefsDirty = false
@@ -157,12 +164,14 @@ class FlatClockWallpaperService : WallpaperService() {
             tilt.force = prefs.getInt(ClockPrefs.KEY_MOTION, ClockPrefs.DEFAULT_MOTION) / 100.0
             if (photoDirty) {
                 photoDirty = false
-                renderer.setPhoto(getFileStreamPath(ClockPrefs.PHOTO_FILE))
+                renderer.forgetPhotos()
             }
             val s = screenNow()
             screen = s
+            renderer.setPhoto(s.photo(this@FlatClockWallpaperService, prefs))
             spot = Spot.load(prefs, s)
             glide = null
+            renderer.photoMix = 1f
             place(spot.size / 100f, spot.x / 100f, spot.y / 100f, sharp = true)
         }
 
@@ -181,14 +190,18 @@ class FlatClockWallpaperService : WallpaperService() {
             }
         }
 
-        /** Le verrouillage a changé sous un fond commun aux deux écrans : la montre glisse vers l'autre place. */
+        /**
+         * Le verrouillage a changé sous un fond commun aux deux écrans : la montre glisse vers l'autre place, et l'image
+         * de l'autre écran arrive en fondu, au même rythme.
+         */
         private fun followScreen() {
             if (!visible || screen == null) return
             val s = screenNow()
             if (s == screen) return
             screen = s
+            val fade = renderer.setPhoto(s.photo(this@FlatClockWallpaperService, prefs), fade = true)
             val to = Spot.load(prefs, s)
-            if (to == spot) return
+            if (to == spot && !fade) return
             glide = floatArrayOf(renderer.sizeFraction, renderer.horizontalFraction, renderer.verticalFraction)
             glideStart = SystemClock.uptimeMillis()
             spot = to
@@ -202,6 +215,7 @@ class FlatClockWallpaperService : WallpaperService() {
             val t = ((SystemClock.uptimeMillis() - glideStart) / GLIDE_MS.toFloat()).coerceIn(0f, 1f)
             val e = t * t * (3 - 2 * t)
             fun mix(a: Float, b: Int) = a + (b / 100f - a) * e
+            renderer.photoMix = e
             place(mix(from[0], spot.size), mix(from[1], spot.x), mix(from[2], spot.y), sharp = t >= 1f)
             if (t >= 1f) glide = null
             return glide != null
@@ -214,10 +228,38 @@ class FlatClockWallpaperService : WallpaperService() {
             renderer.relayout(sharp)
         }
 
+        /**
+         * Écran allumé : le trait de brillance passe une fois, dès que ce fond se voit (écran verrouillé ou, s'il ne
+         * le montre pas, accueil après le déverrouillage). Rien sans trait.
+         */
+        private fun startSweep() {
+            if (!sweepDue || !visible) return
+            sweepDue = false
+            if (renderer.style.streak == 0) return
+            sweepStart = SystemClock.uptimeMillis()
+            renderer.streakSweep = 0f
+            requestFrame()
+        }
+
+        /** Un pas du passage du trait ; vrai tant qu'il n'est pas fini. */
+        private fun stepSweep(): Boolean {
+            if (sweepStart == 0L) return false
+            val t = (SystemClock.uptimeMillis() - sweepStart) / FlatClockRenderer.SWEEP_MS.toFloat()
+            renderer.streakSweep = t.coerceAtMost(1f)
+            if (t >= 1f) sweepStart = 0L
+            return sweepStart != 0L
+        }
+
         /** Écran allumé, éteint, déverrouillé : le verrouillage a pu changer. Diffusions du système seulement. */
         private fun registerScreen() {
             val r = object : BroadcastReceiver() {
-                override fun onReceive(c: Context, i: Intent) = followScreen()
+                override fun onReceive(c: Context, i: Intent) {
+                    if (i.action == Intent.ACTION_SCREEN_ON) {
+                        sweepDue = true
+                        startSweep()
+                    }
+                    followScreen()
+                }
             }
             val filter = IntentFilter().apply {
                 addAction(Intent.ACTION_USER_PRESENT)
@@ -241,8 +283,9 @@ class FlatClockWallpaperService : WallpaperService() {
             if (!visible || !hasSurface) return
             val settled = tilt.step(frameTimeNanos)
             val gliding = stepGlide()
+            val sweeping = stepSweep()
             drawNow()
-            if (!settled || gliding) requestFrame()
+            if (!settled || gliding || sweeping) requestFrame()
         }
 
         private fun drawNow() {

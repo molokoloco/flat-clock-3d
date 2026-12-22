@@ -1,3 +1,5 @@
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.util.Properties
 
 plugins {
@@ -13,8 +15,11 @@ android {
         applicationId = "fr.julienweb.horloge"
         minSdk = 31 // trotteuse d'AnalogClock (hand_second) : Android 12
         targetSdk = 36 // Google Play : API 36 exigée des nouvelles applis et des mises à jour depuis le 31/08/2026
-        versionCode = 6
-        versionName = "3.2"
+        versionCode = 7
+        versionName = "3.3"
+        // Date de la construction (jj/mm/aa), affichée avec la version en bas de l'écran des réglages.
+        val buildDate = LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yy"))
+        buildConfigField("String", "BUILD_DATE", "\"$buildDate\"")
     }
 
     // Clé release hors git : signing/keystore.properties (storeFile, storePassword, keyAlias, keyPassword).
@@ -44,6 +49,9 @@ android {
     }
     kotlinOptions {
         jvmTarget = "17"
+    }
+    buildFeatures {
+        buildConfig = true // BuildConfig.VERSION_NAME, affiché en bas de l'écran des réglages
     }
     lint {
         // AnalogClock est marqué obsolète mais reste la seule horloge à trotteuse animée par le système en RemoteViews.

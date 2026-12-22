@@ -23,6 +23,14 @@ class TiltTracker(context: Context, private val onTarget: () -> Unit) : SensorEv
         const val MAX_DEG = 20.0
         /** Part de l'inclinaison du téléphone reprise par l'écusson : « il flotte un peu ». */
         const val GAIN = 0.6
+        /**
+         * Au-delà de 100 %, le mouvement est exagéré :
+         * par point de force au-dessus de 1, le gain prend 1,5 point de plus et l'angle
+         * max 45 % de plus. À 200 % : 2,5 fois le gain de la 2.1 au lieu de 2, et 29° au plus au lieu de 20, que
+         * le 200 % linéaire atteignait dès 17° de téléphone. De 0 à 100 %, rien ne change.
+         */
+        const val BOOST = 1.5
+        const val REACH = 0.45
         /** La position de repos suit lentement la façon de tenir le téléphone (constante de temps, s). */
         const val BASELINE_TAU = 4.0
         /** Amorti de jquery.rotator3d.js : angle += (cible - angle) * 0.1, par image à 60 Hz. */
@@ -95,14 +103,18 @@ class TiltTracker(context: Context, private val onTarget: () -> Unit) : SensorEv
         else sensors.unregisterListener(this)
     }
 
+    /** Gain et angle max à la force choisie, exagérés au-delà de 1 ([BOOST], [REACH]). */
+    private val gain get() = GAIN * (if (force <= 1) force else 1 + BOOST * (force - 1))
+    private val maxDeg get() = if (force <= 1) MAX_DEG else MAX_DEG * (1 + REACH * (force - 1))
+
     private fun aim(x: Double, y: Double) {
-        targetX = x.coerceIn(-MAX_DEG, MAX_DEG)
-        targetY = y.coerceIn(-MAX_DEG, MAX_DEG)
+        targetX = x.coerceIn(-maxDeg, maxDeg)
+        targetY = y.coerceIn(-maxDeg, maxDeg)
         onTarget()
     }
 
     /** Ce que donnerait le téléphone incliné de [deg] degrés dans les deux sens, à la force choisie. */
-    fun demoPose(deg: Double) = (GAIN * force * deg) to (-GAIN * force * deg)
+    fun demoPose(deg: Double) = (gain * deg) to (-gain * deg)
 
     /** Avance l'amorti jusqu'à l'image [frameNanos] ; vrai quand l'écusson est posé (plus d'image à demander). */
     fun step(frameNanos: Long): Boolean {
@@ -138,8 +150,8 @@ class TiltTracker(context: Context, private val onTarget: () -> Unit) : SensorEv
             baseRoll += (roll - baseRoll) * a
         }
         // rotator3d.js (mobile) : rotationX = beta, rotationY = -gamma.
-        val x = (GAIN * force * wrap(pitch - basePitch)).coerceIn(-MAX_DEG, MAX_DEG)
-        val y = (GAIN * force * (roll - baseRoll)).coerceIn(-MAX_DEG, MAX_DEG)
+        val x = (gain * wrap(pitch - basePitch)).coerceIn(-maxDeg, maxDeg)
+        val y = (gain * (roll - baseRoll)).coerceIn(-maxDeg, maxDeg)
         if (abs(x - targetX) > DEADBAND || abs(y - targetY) > DEADBAND) aim(x, y)
     }
 

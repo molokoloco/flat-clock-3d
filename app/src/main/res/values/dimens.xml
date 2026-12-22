@@ -3,5 +3,7 @@
     <!-- Côté minimal d'une cible tactile. -->
     <dimen name="touch">48dp</dimen>
     <dimen name="preset_thumb">58dp</dimen>
+    <!-- Case d'un modèle : assez large pour « Classique » en 13 sp, assez étroite pour couper la cinquième. -->
+    <dimen name="preset_tile">76dp</dimen>
     <dimen name="gutter">16dp</dimen>
 </resources>

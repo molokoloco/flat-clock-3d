@@ -1,14 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!--
+      Couleurs de la montre, de l'icône et du widget (clock_*, ic_launcher_*, widget_*) : on n'y touche pas, l'icône de
+      la fiche Play en dépend.
+    -->
     <color name="ground">#F4F5F7</color>
     <color name="ink">#17181C</color>
     <color name="minor">#8A8F9B</color>
     <color name="accent">#2456C7</color>
-    <!-- Écran des réglages : turquoise du cadran, texte secondaire lisible (contraste > 4,5), pistes et filets. -->
-    <color name="brand">#026873</color>
-    <color name="on_brand">#FFFFFF</color>
-    <color name="soft">#5A5F6B</color>
-    <color name="track">#E2E6EA</color>
-    <color name="hairline">#C3C9D0</color>
     <color name="icon_ground">#0C282E</color>
+
+    <!--
+      Écran des réglages et menu du widget, au style de JulienWeb.fr :
+      violet du site pour les titres, les liens et le bouton principal, segment coché en dégradé bleu vers violet.
+      La nuit garde pour l'instant les couleurs d'avant (values-night).
+    -->
+    <color name="ui_ground">#F2F5F7</color>
+    <color name="ui_title">#5A4095</color>
+    <color name="ui_ink">#2A2746</color>
+    <color name="ui_soft">#555A66</color>
+    <color name="ui_value">#555A66</color>
+    <color name="ui_link">#5A4095</color>
+    <color name="ui_cta">#5A4095</color>
+    <color name="ui_on_cta">#FFFFFF</color>
+    <color name="ui_surface">#FFFFFF</color>
+    <color name="ui_secondary">#FFFFFF</color>
+    <color name="ui_outline">#5A4095</color>
+    <color name="ui_on_secondary">#5A4095</color>
+    <color name="ui_selected_start">#136A9C</color>
+    <color name="ui_selected_end">#5A4095</color>
+    <color name="ui_on_selected">#FFFFFF</color>
+    <color name="ui_control">#5A4095</color>
+    <color name="ui_track">#D7D4E5</color>
+    <color name="ui_line">#D7D4E5</color>
+    <color name="ui_edge">#B5ADD0</color>
+    <color name="ui_tab">#5A4095</color>
+    <color name="ui_tab_bar">#5A4095</color>
 </resources>

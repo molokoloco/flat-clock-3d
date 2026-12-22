@@ -4,9 +4,30 @@
     <color name="ink">#F5F6F8</color>
     <color name="minor">#767B88</color>
     <color name="accent">#8FB4FF</color>
-    <color name="brand">#63C5CF</color>
-    <color name="on_brand">#0C1A1C</color>
-    <color name="soft">#A9AEBB</color>
-    <color name="track">#262932</color>
-    <color name="hairline">#444955</color>
+
+    <!--
+      Nuit provisoire : les couleurs de nuit d'avant la
+      refonte, rangées sous les noms ui_*.
+    -->
+    <color name="ui_ground">#17181C</color>
+    <color name="ui_title">#F5F6F8</color>
+    <color name="ui_ink">#F5F6F8</color>
+    <color name="ui_soft">#A9AEBB</color>
+    <color name="ui_value">#A9AEBB</color>
+    <color name="ui_link">#8FB4FF</color>
+    <color name="ui_cta">#63C5CF</color>
+    <color name="ui_on_cta">#0C1A1C</color>
+    <color name="ui_surface">#262932</color>
+    <color name="ui_secondary">#262932</color>
+    <color name="ui_outline">#444955</color>
+    <color name="ui_on_secondary">#63C5CF</color>
+    <color name="ui_selected_start">#63C5CF</color>
+    <color name="ui_selected_end">#63C5CF</color>
+    <color name="ui_on_selected">#0C1A1C</color>
+    <color name="ui_control">#63C5CF</color>
+    <color name="ui_track">#444955</color>
+    <color name="ui_line">#444955</color>
+    <color name="ui_edge">#444955</color>
+    <color name="ui_tab">#63C5CF</color>
+    <color name="ui_tab_bar">#63C5CF</color>
 </resources>

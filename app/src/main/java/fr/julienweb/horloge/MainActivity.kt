@@ -16,11 +16,15 @@ import android.os.Bundle
 import android.provider.MediaStore
 import android.text.SpannableString
 import android.text.Spanned
+import android.text.TextPaint
+import android.text.style.ForegroundColorSpan
+import android.text.style.UnderlineSpan
 import android.util.TypedValue
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.widget.Button
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.RadioButton
@@ -44,7 +48,7 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
- * Les réglages, et tout ce que fait l'appli : la montre en direct en haut, les 5 modèles, les 7 réglages de la montre
+ * Les réglages, et tout ce que fait l'appli : la montre en direct en haut, les 5 modèles, les 10 réglages de la montre
  * (fond animé et widget), les 4 du fond animé, et en bas les deux boutons qui posent le fond et le widget.
  *
  * Ouverte par l'icône, par le menu du widget « Horloge 3D », par la roue dentée de l'aperçu système du fond animé
@@ -65,7 +69,7 @@ class MainActivity : Activity() {
     /** Vignettes des fonds du téléphone : à part, pour ne pas retarder le fond de l'aperçu. */
     private val thumbs = Executors.newSingleThreadExecutor()
 
-    private var style = Preset.Y2013.style
+    private var style = ClockStyle.ORIGINAL_2013
     /** Couleur du cadran en teinte, saturation, luminosité : gardée à part, un gris n'a plus de teinte à relire. */
     private val hsv = FloatArray(3)
     private var otherOpen = false
@@ -74,7 +78,8 @@ class MainActivity : Activity() {
     private val refreshers = mutableListOf<() -> Unit>()
     /** Enregistrent un curseur encore tenu quand l'écran se ferme. */
     private val pending = mutableMapOf<Int, () -> Unit>()
-    private var shownPhoto = -1L
+    /** Image montrée dans l'aperçu (nom et date du fichier, "" = fond par défaut) ; null : rien encore. */
+    private var shownPhoto: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -90,18 +95,68 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.add_widget3d).setOnClickListener { requestPin(Clock3dWidgetProvider::class.java) }
         findViewById<Button>(R.id.add_widget).setOnClickListener { requestPin(ClockWidgetProvider::class.java) }
         findViewById<Button>(R.id.add_menu_zone).setOnClickListener { requestPin(MenuZoneWidgetProvider::class.java) }
-        findViewById<View>(R.id.privacy).setOnClickListener { openPrivacy() }
+        bindAbout()
+        bindHeader()
+        fitWords(findViewById(R.id.panel))
         otherOpen = isOtherDial()
         if (savedInstanceState == null) handleShortcut(intent)
     }
 
     /**
-     * Règles de confidentialité en ligne : Google Play exige d'y mener depuis l'appli. Le navigateur ouvre la page,
-     * l'appli reste sans permission Internet.
+     * En-tête : nom de l'appli, puis version et date de construction, « JulienWeb.fr » en lien (souligné, couleur des
+     * liens). Tout l'en-tête se touche et ouvre le site.
      */
-    private fun openPrivacy() {
+    private fun bindHeader() {
+        val site = getString(R.string.site_name)
+        val text = getString(R.string.app_version, BuildConfig.VERSION_NAME, BuildConfig.BUILD_DATE, site)
+        val start = text.lastIndexOf(site)
+        findViewById<TextView>(R.id.app_version).text = SpannableString(text).apply {
+            if (start >= 0) {
+                val end = start + site.length
+                setSpan(UnderlineSpan(), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(ForegroundColorSpan(getColor(R.color.ui_link)), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
+        findViewById<View>(R.id.header).apply {
+            contentDescription = getString(R.string.header_desc, BuildConfig.VERSION_NAME, BuildConfig.BUILD_DATE)
+            setOnClickListener { openUrl(R.string.site_url) }
+        }
+    }
+
+    /**
+     * À propos : avis (formulaire de la page de l'appli), note sur Google Play, partage, confidentialité. L'adresse de
+     * l'avis est la même pour tous : rien de personnel, seulement les `utm_` qui comptent les visites venues de l'appli.
+     */
+    private fun bindAbout() {
+        findViewById<View>(R.id.feedback).setOnClickListener {
+            openUri(getString(R.string.product_url) + "?utm_source=flat-clock-3d&utm_medium=app&utm_campaign=avis#avis")
+        }
+        findViewById<View>(R.id.rate).setOnClickListener {
+            // Google Play nommé : sans lui, HyperOS propose aussi GetApps (Xiaomi). Absent → la page web de Play.
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$packageName"))
+                    .setPackage("com.android.vending"))
+            } catch (_: ActivityNotFoundException) {
+                openUri("https://play.google.com/store/apps/details?id=$packageName")
+            }
+        }
+        findViewById<View>(R.id.share).setOnClickListener {
+            val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                .putExtra(Intent.EXTRA_TEXT, getString(R.string.share_text, getString(R.string.product_url)))
+            startActivity(Intent.createChooser(send, null))
+        }
+        findViewById<View>(R.id.privacy).setOnClickListener { openUrl(R.string.privacy_url) }
+    }
+
+    /**
+     * Pages en ligne (règles de confidentialité, exigées par Google Play ; page de l'appli ; site de JulienWeb) : le
+     * navigateur les ouvre, l'appli reste sans permission Internet.
+     */
+    private fun openUrl(url: Int) = openUri(getString(url))
+
+    private fun openUri(uri: String) {
         try {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.privacy_url))))
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(uri)))
         } catch (_: ActivityNotFoundException) {
             Toast.makeText(this, R.string.no_browser, Toast.LENGTH_SHORT).show()
         }
@@ -194,6 +249,9 @@ class MainActivity : Activity() {
                 setText(preset.label)
                 tag = "modele:${preset.id}"
                 setOnClickListener {
+                    // Le mouvement 3D du modèle d'abord : le curseur le reprend au rafraîchissement de choose().
+                    prefs.edit().putInt(ClockPrefs.KEY_MOTION, preset.motion).apply()
+                    preview.motion = preset.motion
                     choose(preset.style)
                     otherOpen = false
                     refreshers.forEach { it() }
@@ -204,6 +262,12 @@ class MainActivity : Activity() {
             val active = style.preset
             if (active == null) group.clearCheck() else group.check(tiles[active.ordinal].id)
             hint.setText(if (active == null) R.string.preset_custom else R.string.preset_hint)
+        }
+        // La rangée défile : à l'ouverture, le modèle en cours est amené à l'écran s'il dépasse.
+        val scroll = findViewById<HorizontalScrollView>(R.id.presets_scroll)
+        scroll.post {
+            val tile = style.preset?.let { tiles[it.ordinal] } ?: return@post
+            if (tile.right > scroll.width) scroll.scrollTo(tile.right - scroll.width, 0)
         }
         // Vignettes dessinées par le vrai moteur, à 10 h 08 (pose des horlogers), hors du fil principal.
         val side = resources.getDimensionPixelSize(R.dimen.preset_thumb)
@@ -236,6 +300,7 @@ class MainActivity : Activity() {
                 !style.accepts(Ink.BLACK) -> getString(R.string.ink_black_hidden)
                 else -> ""
             }
+            note.visibility = if (note.text.isEmpty()) View.GONE else View.VISIBLE
         }
 
         // Chaque police se présente avec ses propres chiffres.
@@ -254,9 +319,42 @@ class MainActivity : Activity() {
         refreshers += { date.isChecked = style.date }
 
         slider(
-            R.id.glass_bar, R.id.glass_value, R.string.label_glass, 0..100, get = { style.glass }, text = ::percent,
+            R.id.glass_bar, R.id.glass_value, R.string.label_glass, 0..ClockStyle.GLASS_MAX, get = { style.glass }, text = ::percent,
             live = { show(style.copy(glass = it)) }, commit = { choose(style.copy(glass = it)) },
         )
+        slider(
+            R.id.shine_bar, R.id.shine_value, R.string.label_shine, 0..100, get = { style.shine }, text = ::percent,
+            live = { show(style.copy(shine = it)) }, commit = { choose(style.copy(shine = it)) },
+        )
+        slider(
+            R.id.shine_size_bar, R.id.shine_size_value, R.string.label_shine_size,
+            ClockStyle.SHINE_SIZE_MIN..ClockStyle.SHINE_SIZE_MAX, get = { style.shineSize }, text = ::percent,
+            live = { show(style.copy(shineSize = it)) }, commit = { choose(style.copy(shineSize = it)) },
+        )
+        slider(
+            R.id.streak_bar, R.id.streak_value, R.string.label_streak, 0..100, get = { style.streak }, text = ::percent,
+            live = { show(style.copy(streak = it)) }, commit = { choose(style.copy(streak = it)) },
+        )
+    }
+
+    /**
+     * Boutons accolés, onglets, vignettes des modèles : leur case a une largeur fixe. Avec une grande police du système
+     * (130 %), un mot plus large que sa case (« Translucides », « Montserrat », « Classique ») était coupé en plein
+     * milieu ; le texte de ce bouton rapetisse plutôt, juste assez pour que son mot le plus long tienne.
+     */
+    private fun fitWords(root: View) {
+        if (root is ViewGroup) for (i in 0 until root.childCount) fitWords(root.getChildAt(i))
+        if (root !is RadioButton) return
+        val base = root.textSize
+        root.addOnLayoutChangeListener { v, l, _, r, _, oldL, _, oldR, _ ->
+            val b = v as RadioButton
+            val room = (r - l - b.totalPaddingLeft - b.totalPaddingRight).toFloat()
+            if (r - l == oldR - oldL || room <= 0f) return@addOnLayoutChangeListener
+            val paint = TextPaint(b.paint).apply { textSize = base }
+            val widest = b.text.split(' ', '\n').maxOf { paint.measureText(it) }
+            val size = if (widest > room) base * room / widest else base
+            if (size != b.textSize) b.post { b.setTextSize(TypedValue.COMPLEX_UNIT_PX, size) }
+        }
     }
 
     /** Un choix parmi quelques-uns, en boutons accolés ; les libellés sont dans la mise en page, dans l'ordre de [values]. */
@@ -286,13 +384,13 @@ class MainActivity : Activity() {
                 contentDescription = getString(name)
                 tooltipText = getString(name)
                 buttonDrawable = null
-                background = SwatchDrawable(color, getColor(R.color.hairline), getColor(R.color.brand), density)
+                background = SwatchDrawable(color, getColor(R.color.ui_edge), getColor(R.color.ui_control), density)
                 tag = "cadran:${getString(name)}"
                 setOnClickListener {
                     otherOpen = false
                     choose(setDial(color))
                 }
-                // 6 pastilles, puis 4 et « Autre », qui en vaut deux.
+                // 6 pastilles, puis 5 et « Autre ».
                 val row = rows[i / 6]
                 row.addView(this, i % 6, LinearLayout.LayoutParams(0, height, 1f))
             }
@@ -342,17 +440,32 @@ class MainActivity : Activity() {
     private fun bindWallpaper() {
         findViewById<Button>(R.id.pick_photo).setOnClickListener { pickPhoto() }
         val clear = findViewById<Button>(R.id.clear_photo)
+        // Fond par défaut pour l'écran réglé seul : le verrouillage peut le garder sous une image d'accueil.
         clear.setOnClickListener {
-            deleteFile(ClockPrefs.PHOTO_FILE)
-            prefs.edit().putLong(ClockPrefs.KEY_PHOTO, 0L).apply()
-            ui.edit().remove(KEY_PHONE_WALL).apply()
+            val s = editing
+            deleteFile(s.photoFile)
+            prefs.edit().putLong(s.photoKey, 0L).apply()
+            ui.edit().remove(wallKey(s)).apply()
             loadPhoto()
             refreshers.forEach { it() }
         }
-        refreshers += { clear.isEnabled = getFileStreamPath(ClockPrefs.PHOTO_FILE).exists() }
+        refreshers += { clear.isEnabled = editing.photo(this, prefs) != null }
+        // Deux images, une par onglet : le nom le dit, la note dit si le verrouillage reprend celle de l'accueil.
+        val imageLabel = findViewById<TextView>(R.id.image_label)
+        val imageNote = findViewById<TextView>(R.id.image_note)
+        refreshers += {
+            val lockOwn = Screen.LOCK.ownPhoto(prefs)
+            imageLabel.setText(if (editing == Screen.LOCK) R.string.image_lock else R.string.image_home)
+            imageNote.setText(
+                when {
+                    editing == Screen.LOCK -> if (lockOwn) R.string.image_lock_own else R.string.image_lock_shared
+                    else -> if (lockOwn) R.string.image_home_own else R.string.image_home_shared
+                }
+            )
+        }
         bindPhoneWalls()
 
-        // Écran réglé : place et taille sont propres au verrouillage et à l'accueil.
+        // Écran réglé : image, place et taille sont propres au verrouillage et à l'accueil.
         val screens = findViewById<RadioGroup>(R.id.screen)
         Screen.entries.forEachIndexed { i, s ->
             screens.getChildAt(i).apply {
@@ -361,6 +474,7 @@ class MainActivity : Activity() {
                     editing = s
                     ui.edit().putString("ecran", s.id).apply()
                     showSpot()
+                    loadPhoto()
                     refreshers.forEach { it() }
                     preview.glimpse()
                 }
@@ -381,14 +495,14 @@ class MainActivity : Activity() {
             places.getChildAt(i).apply {
                 tag = "emplacement:${p.id}"
                 setOnClickListener {
-                    place(p.size, p.x, p.y)
+                    place(p.size(editing), p.x, p.y)
                     preview.glimpse()
                 }
             }
         }
         refreshers += {
             val now = Placement.entries.indexOfFirst {
-                it.size == preview.size && it.x == preview.posX && it.y == preview.posY
+                it.size(editing) == preview.size && it.x == preview.posX && it.y == preview.posY
             }
             if (now < 0) places.clearCheck() else places.check(places.getChildAt(now).id)
         }
@@ -408,7 +522,7 @@ class MainActivity : Activity() {
             { spot().copy(x = it).save(prefs, editing) }, ::percent, { preview.posX = it }, preview::showScreen)
         bar(R.id.pos_bar, R.id.pos_value, R.string.label_pos_y, ClockPreviewView.RANGE, { spot().y },
             { spot().copy(y = it).save(prefs, editing) }, ::percent, { preview.posY = it }, preview::showScreen)
-        bar(R.id.motion_bar, R.id.motion_value, R.string.label_motion, 0..200,
+        bar(R.id.motion_bar, R.id.motion_value, R.string.label_motion, 0..ClockPrefs.MAX_MOTION,
             { prefs.getInt(ClockPrefs.KEY_MOTION, ClockPrefs.DEFAULT_MOTION) },
             { prefs.edit().putInt(ClockPrefs.KEY_MOTION, it).apply() },
             { if (it == 0) getString(R.string.motion_none) else percent(it) },
@@ -470,12 +584,12 @@ class MainActivity : Activity() {
         }
     }
 
-    /** Fond de l'aperçu, relu seulement s'il a changé. */
+    /** Fond de l'aperçu, celui de l'écran réglé, relu seulement s'il a changé. */
     private fun loadPhoto() {
-        val stamp = prefs.getLong(ClockPrefs.KEY_PHOTO, 0L)
-        if (stamp == shownPhoto) return
-        shownPhoto = stamp
-        val file = getFileStreamPath(ClockPrefs.PHOTO_FILE)
+        val file = editing.photo(this, prefs)
+        val shown = file?.let { "${it.name}@${it.lastModified()}" } ?: ""
+        if (shown == shownPhoto) return
+        shownPhoto = shown
         val density = resources.displayMetrics.density
         background.execute {
             val bmp = FlatClockRenderer.loadBackground(file, preview.screenWidth, preview.screenHeight, density)
@@ -497,33 +611,34 @@ class MainActivity : Activity() {
         super.onActivityResult(requestCode, resultCode, data)
         val uri = data?.data
         if (requestCode != REQ_PHOTO || resultCode != RESULT_OK || uri == null) return
-        background.execute { savePhoto(uri) }
+        val target = editing
+        background.execute { savePhoto(uri, target) }
     }
 
     /** Copie la photo, déjà tournée selon l'EXIF par ImageDecoder, réduite à la taille de l'écran. */
-    private fun savePhoto(uri: Uri) = saveBackground(null) { screen ->
+    private fun savePhoto(uri: Uri, target: Screen) = saveBackground(target, null) { side ->
         ImageDecoder.decodeBitmap(ImageDecoder.createSource(contentResolver, uri)) { d, info, _ ->
             d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             val longest = max(info.size.width, info.size.height)
             var sample = 1
-            while (longest / (sample * 2) >= screen) sample *= 2
+            while (longest / (sample * 2) >= side) sample *= 2
             d.setTargetSampleSize(sample)
         }
     }
 
     /**
-     * Enregistre l'image de fond, que [decode] lit à au moins [screen] px de grand côté ; [phoneWall] retient quel fond
-     * du téléphone c'est (null pour une photo).
+     * Enregistre l'image de fond de [target], que [decode] lit à au moins [side] px de grand côté ; [phoneWall] retient
+     * quel fond du téléphone c'est (null pour une photo).
      */
-    private fun saveBackground(phoneWall: String?, decode: (screen: Int) -> Bitmap) {
+    private fun saveBackground(target: Screen, phoneWall: String?, decode: (side: Int) -> Bitmap) {
         val ok = runCatching {
             val bmp = decode(max(preview.screenWidth, preview.screenHeight))
-            val tmp = getFileStreamPath(ClockPrefs.PHOTO_FILE + ".tmp")
+            val tmp = getFileStreamPath(target.photoFile + ".tmp")
             tmp.outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 92, it) }
             bmp.recycle()
-            check(tmp.renameTo(getFileStreamPath(ClockPrefs.PHOTO_FILE)))
-            prefs.edit().putLong(ClockPrefs.KEY_PHOTO, System.currentTimeMillis()).apply()
-            ui.edit().putString(KEY_PHONE_WALL, phoneWall).apply()
+            check(tmp.renameTo(getFileStreamPath(target.photoFile)))
+            prefs.edit().putLong(target.photoKey, System.currentTimeMillis()).apply()
+            ui.edit().putString(wallKey(target), phoneWall).apply()
         }.isSuccess
         runOnUiThread {
             if (isDestroyed) return@runOnUiThread
@@ -543,10 +658,10 @@ class MainActivity : Activity() {
         val h = (w * preview.screenHeight.toFloat() / preview.screenWidth.coerceAtLeast(1)).roundToInt()
         val tiles = ArrayList<Pair<String, ImageView>>()
         fun mark() {
-            val now = ui.getString(KEY_PHONE_WALL, null)
+            val now = ui.getString(wallKey(if (editing.ownPhoto(prefs)) editing else Screen.HOME), null)
             tiles.forEach { (key, tile) ->
                 tile.foreground = if (key != now) null else GradientDrawable().apply {
-                    setStroke((3 * d).roundToInt(), getColor(R.color.brand))
+                    setStroke((3 * d).roundToInt(), getColor(R.color.ui_control))
                     cornerRadius = 12 * d
                 }
             }
@@ -568,9 +683,10 @@ class MainActivity : Activity() {
                         contentDescription = getString(R.string.phone_wall_item, i + 1)
                         tag = "fond-tel:${i + 1}"
                         setOnClickListener {
+                            val target = editing
                             this@MainActivity.background.execute {
-                                saveBackground(key) { screen ->
-                                    checkNotNull(PhoneWallpapers.full(this@MainActivity, item, screen))
+                                saveBackground(target, key) { side ->
+                                    checkNotNull(PhoneWallpapers.full(this@MainActivity, item, side))
                                 }
                             }
                         }
@@ -603,6 +719,9 @@ class MainActivity : Activity() {
         private const val REQ_PHOTO = 1
         /** Dans les préférences de l'écran : fond du téléphone pris comme image (`PhoneWallpapers.Item.key`). */
         private const val KEY_PHONE_WALL = "fond_tel"
+
+        /** Clé du fond du téléphone pris pour [s] : celle de la 3.2 pour l'accueil, suffixée pour le verrouillage. */
+        private fun wallKey(s: Screen) = if (s == Screen.HOME) KEY_PHONE_WALL else "${KEY_PHONE_WALL}_${s.id}"
         const val ACTION_WALLPAPER = "fr.julienweb.horloge.action.WALLPAPER"
         const val ACTION_PHOTO = "fr.julienweb.horloge.action.PHOTO"
         const val ACTION_WIDGET3D = "fr.julienweb.horloge.action.WIDGET3D"

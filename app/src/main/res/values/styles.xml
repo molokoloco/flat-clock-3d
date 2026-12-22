@@ -1,21 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Contrôles de l'écran des réglages (layout/activity_main.xml). -->
+<!--
+  Contrôles de l'écran des réglages (layout/activity_main.xml), au style de JulienWeb.fr : titres en Squada One, texte
+  en Montserrat. Montserrat est une police variable dont l'instance par défaut est la plus maigre (wght 100) : la
+  graisse passe par fontVariationSettings, jamais par textFontWeight, qui l'épaissirait en faux gras.
+-->
 <resources>
     <style name="Section">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginTop">28dp</item>
         <item name="android:accessibilityHeading">true</item>
-        <item name="android:textColor">@color/ink</item>
-        <item name="android:textSize">20sp</item>
-        <item name="android:textFontWeight">600</item>
+        <item name="android:fontFamily">@font/squada_one</item>
+        <item name="android:textColor">@color/ui_title</item>
+        <item name="android:textSize">26sp</item>
     </style>
 
-    <style name="Note">
+    <!-- Texte courant en Montserrat 400. -->
+    <style name="Text">
+        <item name="android:fontFamily">@font/montserrat</item>
+        <item name="android:fontVariationSettings">"'wght' 400"</item>
+    </style>
+
+    <style name="Note" parent="Text">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginTop">4dp</item>
-        <item name="android:textColor">@color/soft</item>
+        <item name="android:textColor">@color/ui_soft</item>
         <item name="android:textSize">14sp</item>
     </style>
 
@@ -27,20 +37,34 @@
         <item name="android:orientation">horizontal</item>
     </style>
 
-    <style name="Label">
+    <style name="Label" parent="Text">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_weight">1</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:textColor">@color/ink</item>
+        <item name="android:textColor">@color/ui_ink</item>
         <item name="android:textSize">16sp</item>
     </style>
 
-    <style name="Value">
+    <style name="Value" parent="Text">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginStart">12dp</item>
-        <item name="android:textColor">@color/soft</item>
+        <item name="android:textColor">@color/ui_value</item>
         <item name="android:textSize">14sp</item>
+    </style>
+
+    <!-- Lien du bas de l'écran : souligné (dans le texte), couleur des liens, cible tactile de 48 dp. -->
+    <style name="Link" parent="Text">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">?android:attr/selectableItemBackground</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:fontVariationSettings">"'wght' 600"</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textColor">@color/ui_link</item>
+        <item name="android:textSize">15sp</item>
     </style>
 
     <!-- Choix en boutons accolés. L'état est remis par l'activité : pas de sauvegarde par la vue. -->
@@ -53,7 +77,12 @@
         <item name="android:padding">3dp</item>
     </style>
 
-    <style name="Segment.Option" parent="">
+    <!-- Dans la carte à onglets, la piste prend le ton du fond. -->
+    <style name="Segment.InCard">
+        <item name="android:background">@drawable/segment_track_card</item>
+    </style>
+
+    <style name="Segment.Option" parent="Text">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_weight">1</item>
         <item name="android:layout_height">match_parent</item>
@@ -68,9 +97,42 @@
         <item name="android:textSize">14sp</item>
     </style>
 
-    <style name="PresetTile" parent="">
+    <!-- Carte : réglages qui dépendent du choix fait dans ses onglets (l'écran du fond animé). -->
+    <style name="Card">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">20dp</item>
+        <item name="android:background">@drawable/card</item>
+        <item name="android:clipToOutline">true</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+
+    <style name="CardBody">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:paddingHorizontal">@dimen/gutter</item>
+        <item name="android:paddingBottom">4dp</item>
+    </style>
+
+    <!-- Onglet en tête de carte : texte et trait dessous en violet quand il est choisi. État remis par l'activité. -->
+    <style name="Tab" parent="Text">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_weight">1</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:background">@drawable/tab_option</item>
+        <item name="android:button">@null</item>
+        <item name="android:fontVariationSettings">"'wght' 600"</item>
+        <item name="android:gravity">center</item>
+        <item name="android:saveEnabled">false</item>
+        <item name="android:textColor">@color/tab_text</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+
+    <!-- Largeur fixe : la rangée défile, et le cinquième modèle dépasse du bord pour le montrer. -->
+    <style name="PresetTile" parent="Text">
+        <item name="android:layout_width">@dimen/preset_tile</item>
         <item name="android:layout_height">match_parent</item>
         <item name="android:background">@drawable/preset_tile</item>
         <item name="android:button">@null</item>
@@ -81,39 +143,43 @@
         <item name="android:paddingTop">6dp</item>
         <item name="android:paddingBottom">6dp</item>
         <item name="android:saveEnabled">false</item>
-        <item name="android:textColor">@color/ink</item>
+        <item name="android:textColor">@color/ui_ink</item>
         <item name="android:textSize">13sp</item>
     </style>
 
+    <!-- Partie remplie et poignée en ui_control (colorAccent du thème), reste de la piste en ui_track. -->
     <style name="Slider">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">@dimen/touch</item>
+        <item name="android:progressBackgroundTint">@color/ui_track</item>
         <item name="android:saveEnabled">false</item>
         <item name="android:splitTrack">false</item>
     </style>
 
-    <!-- Curseur de couleur : la piste montre ce qu'on obtient. -->
+    <!-- Curseur de couleur : la piste montre ce qu'on obtient (MainActivity.tint la remplace). -->
     <style name="Slider.Color">
         <item name="android:maxHeight">12dp</item>
         <item name="android:minHeight">12dp</item>
         <item name="android:thumb">@drawable/color_thumb</item>
     </style>
 
-    <style name="ActionButton" parent="">
+    <!-- Boutons en pilule (52 dp, le texte peut passer sur deux lignes), Montserrat 600. -->
+    <style name="ActionButton" parent="Text">
         <item name="android:layout_height">match_parent</item>
         <item name="android:minHeight">52dp</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
+        <item name="android:fontVariationSettings">"'wght' 600"</item>
         <item name="android:gravity">center</item>
-        <item name="android:paddingHorizontal">10dp</item>
+        <item name="android:paddingHorizontal">14dp</item>
         <item name="android:paddingVertical">6dp</item>
+        <item name="android:textAllCaps">false</item>
         <item name="android:textSize">15sp</item>
-        <item name="android:textFontWeight">600</item>
     </style>
 
     <style name="ActionButton.Primary">
         <item name="android:background">@drawable/button_primary</item>
-        <item name="android:textColor">@color/on_brand</item>
+        <item name="android:textColor">@color/ui_on_cta</item>
     </style>
 
     <style name="ActionButton.Secondary">

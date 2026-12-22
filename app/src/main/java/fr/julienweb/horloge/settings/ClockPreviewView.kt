@@ -15,7 +15,6 @@ import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import fr.julienweb.horloge.ClockPrefs
 import fr.julienweb.horloge.ClockStyle
-import fr.julienweb.horloge.Preset
 import fr.julienweb.horloge.wallpaper.FlatClockRenderer
 import fr.julienweb.horloge.wallpaper.TiltTracker
 import kotlin.math.hypot
@@ -63,7 +62,7 @@ class ClockPreviewView(context: Context, attrs: AttributeSet?) : View(context, a
     private var far = 0f
     private var zoom: ValueAnimator? = null
 
-    var style: ClockStyle = Preset.Y2013.style
+    var style: ClockStyle = ClockStyle.ORIGINAL_2013
         set(value) { field = value; invalidate() }
 
     /** % du plus petit côté de l'écran. */

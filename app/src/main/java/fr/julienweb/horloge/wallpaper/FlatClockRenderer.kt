@@ -14,11 +14,11 @@ import android.graphics.RadialGradient
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
+import android.view.animation.PathInterpolator
 import fr.julienweb.horloge.ClockFont
 import fr.julienweb.horloge.ClockStyle
 import fr.julienweb.horloge.Digits
 import fr.julienweb.horloge.Ink
-import fr.julienweb.horloge.Preset
 import fr.julienweb.horloge.SecondHand
 import java.io.File
 import java.text.SimpleDateFormat
@@ -50,6 +50,34 @@ class FlatClockRenderer(private val context: Context) {
     companion object {
         private const val SIZE = 260.0
         private const val HALF = 130.0
+        /**
+         * Brillance (22/12/2026), dans le repère 260 x 260 du verre : disque qui la contient, cercle haut qui découpe la
+         * lentille (bas à y = 112, au-dessus du centre), point de lumière en haut à gauche, glissement par degré. Le
+         * disque est le verre entier : à 123, la lentille s'arrêtait à 7 px du bord du cadran.
+         */
+        private const val SHINE_R = 130f
+        private const val SHINE_CY = -36f
+        private const val SHINE_CR = 148f
+        private const val SPOT_X = 90f
+        private const val SPOT_Y = 56f
+        private const val SPOT_R = 30f
+        private const val SHINE_PARALLAX = 0.6
+        /**
+         * Trait de brillance (22/12/2026), repris du reflet du logo JulienWeb au survol (julienweb.fr,
+         * js/jw-sticky-bars.css § 10 : linear-gradient(115deg, transparent 38 %, blanc .5 à 50 %, transparent 62 %),
+         * background-size 250 % 100 %, inset 1 %). La bande y couvre 24 % d'une ligne de dégradé de 2,69 diamètres,
+         * soit 0,645 diamètre = 168 px sur 260, penchée de 25° (115 - 90). Ici : largeur, abscisse de son milieu
+         * montre à plat, angle avec la verticale (haut vers la droite), disque qui la contient, glissement par degré,
+         * blanc au milieu à 100 %.
+         */
+        private const val STREAK_W = 168f
+        private const val STREAK_X = 96f
+        private const val STREAK_ANGLE = 25f
+        private const val STREAK_R = 127f
+        private const val STREAK_PARALLAX = 2.5
+        private const val STREAK_ALPHA = 0.5f
+        /** Passage du trait à l'allumage de l'écran, comme le logo au survol : 0,9 s, cubic-bezier(.2, .7, .2, 1). */
+        const val SWEEP_MS = 900L
         private const val PERSPECTIVE = 700.0
         private const val SHADOW_PAD = 20f           // marge du bitmap d'ombre (blur 5px = sigma 5, 4 sigma)
         /** Glissement de l'ombre par degré d'inclinaison (px CSS avant perspective) : la parallaxe. */
@@ -192,10 +220,14 @@ class FlatClockRenderer(private val context: Context) {
     var horizontalFraction = 0.5f
 
     /** Réglages de la montre. En changer ne refait que ce qui en dépend : cadran, verre ; ni le fond ni l'ombre. */
-    var style: ClockStyle = Preset.Y2013.style
+    var style: ClockStyle = ClockStyle.ORIGINAL_2013
         set(value) {
             if (value == field) return
-            val faceChanged = value.copy(glass = field.glass) != field
+            val faceChanged =
+                value.copy(glass = field.glass, shine = field.shine, shineSize = field.shineSize, streak = field.streak) !=
+                    field
+            val shineChanged =
+                value.shine != field.shine || value.shineSize != field.shineSize || value.streak != field.streak
             val glassChanged = value.glass != field.glass || value.lightDial != field.lightDial
             field = value
             palette = Palette(value)
@@ -205,11 +237,18 @@ class FlatClockRenderer(private val context: Context) {
                 refletPaint = buildRefletPaint()
                 face?.let { refletRim?.recycle(); refletRim = buildRefletRim(it.width) }
             }
+            if (shineChanged) updateShine()
         }
     private var palette = Palette(style)
 
-    private var background: Bitmap? = null
-    private var photoFile: File? = null
+    /**
+     * Fonds décodés, par image (chemin, "" = fond rayé) : deux au plus, ceux du verrouillage et de l'accueil quand un
+     * seul fond sert les deux écrans : chacune n'est décodée qu'une fois, pas à chaque déverrouillage.
+     */
+    private val backgrounds = LinkedHashMap<String, Bitmap>()
+    private var photoKey = ""
+    private var fadeFrom: String? = null
+    private val fadePaint = Paint(Paint.FILTER_BITMAP_FLAG)
     private var faceBase: Bitmap? = null     // fond, date, chiffres, graduations, cercle intérieur
     private var face: Bitmap? = null         // faceBase + aiguilles
     private var faceDate = ""
@@ -231,16 +270,57 @@ class FlatClockRenderer(private val context: Context) {
     private var refletPaint = buildRefletPaint()
     private val refletShift = Matrix()
 
-    /** Photo à charger à la prochaine image ; nulle ou absente = fond rayé. */
-    fun setPhoto(file: File?) {
-        photoFile = file
-        background?.recycle(); background = null
+    private val shineClip = Path().apply { addCircle(HALF.toFloat(), HALF.toFloat(), SHINE_R, Path.Direction.CW) }
+    private val shineCircle = Path()
+    private val shineLens = Path()
+    private val shineShift = Matrix()
+    private val shineLensPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val shineSpotPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val shineSpot = Path()
+    private val streakBar = Path().apply {
+        addRect(-STREAK_W / 2, -2 * HALF.toFloat(), STREAK_W / 2, 2 * HALF.toFloat(), Path.Direction.CW)
+    }
+    private val streakClip = Path().apply { addCircle(HALF.toFloat(), HALF.toFloat(), STREAK_R, Path.Direction.CW) }
+    private val streakPath = Path()
+    private val streakMatrix = Matrix()
+    private val streakPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    /** Avancée du passage du trait, de 0 (bande hors du verre, à gauche) à 1 (à sa place, l'état ordinaire). */
+    var streakSweep = 1f
+    private val sweepCurve = PathInterpolator(0.2f, 0.7f, 0.2f, 1f)
+    /** Milieu de la bande au départ du passage : entière hors du disque, à gauche. */
+    private val sweepFrom = (HALF - (STREAK_R + STREAK_W / 2) / cos(Math.toRadians(STREAK_ANGLE.toDouble()))).toFloat()
+
+    init {
+        updateShine()
+    }
+
+    /** Fondu d'une image de fond à l'autre ([setPhoto] avec fade), de 0 (l'ancienne) à 1 (la nouvelle, l'ordinaire). */
+    var photoMix = 1f
+
+    /**
+     * Image de fond à dessiner, nulle ou absente = fond rayé ; [fade] : passer de l'ancienne à la nouvelle au rythme de
+     * [photoMix]. Vrai si l'image change.
+     */
+    fun setPhoto(file: File?, fade: Boolean = false): Boolean {
+        val key = file?.takeIf { it.exists() }?.path ?: ""
+        if (key == photoKey) return false
+        fadeFrom = if (fade) photoKey else null
+        photoMix = if (fade) 0f else 1f
+        photoKey = key
+        return true
+    }
+
+    /** Une image a changé sur le disque : fonds à redécoder. */
+    fun forgetPhotos() {
+        backgrounds.values.forEach { it.recycle() }
+        backgrounds.clear()
     }
 
     fun setSize(w: Int, h: Int, dens: Float) {
         if (w == width && h == height && dens == density) return
         width = w; height = h; density = dens
-        background?.recycle(); background = null
+        forgetPhotos()
         relayout()
     }
 
@@ -261,7 +341,15 @@ class FlatClockRenderer(private val context: Context) {
 
     /** rx, ry : rotateX / rotateY de #rotator, en degrés. */
     fun draw(canvas: Canvas, rx: Double, ry: Double, now: Long) {
-        canvas.drawBitmap(ensureBackground(), 0f, 0f, bitmapPaint)
+        val from = fadeFrom
+        if (from != null && photoMix < 1f) {
+            canvas.drawBitmap(background(from), 0f, 0f, bitmapPaint)
+            fadePaint.alpha = (photoMix.coerceAtLeast(0f) * 255).roundToInt()
+            canvas.drawBitmap(background(photoKey), 0f, 0f, fadePaint)
+        } else {
+            fadeFrom = null
+            canvas.drawBitmap(background(photoKey), 0f, 0f, bitmapPaint)
+        }
         drawWatch(canvas, rx, ry, now)
     }
 
@@ -321,19 +409,85 @@ class FlatClockRenderer(private val context: Context) {
         canvas.drawBitmap(faceBmp, homography, bitmapPaint)
     }
 
-    /** 4. Reflet (#reflet, translateZ(1px)) : dégradé radial dont background-position suit la rotation. */
+    /**
+     * 4. Reflet (#reflet, translateZ(1px)) : dégradé radial dont background-position suit la rotation. Puis la
+     * brillance et le trait de brillance (22/12/2026), absents du CSS de 2013.
+     */
     private fun drawReflet(canvas: Canvas, rx: Double, ry: Double) {
-        if (style.glass == 0) return
+        if (style.glass == 0 && style.shine == 0 && style.streak == 0) return
         val refletM = M4.mul(rotator(rx, ry), M4.t(0.0, 0.0, 1.0))
         planeTo(refletM, 0.0, 0.0, SIZE, SIZE, SIZE.toFloat(), SIZE.toFloat())
         canvas.save()
         canvas.concat(homography)
-        refletShift.setTranslate((ry * -5).toFloat(), (rx * -1).toFloat())
-        refletPaint.shader.setLocalMatrix(refletShift)
-        canvas.drawCircle(HALF.toFloat(), HALF.toFloat(), HALF.toFloat(), refletPaint)
-        canvas.scale(1f / fs, 1f / fs)
-        canvas.drawBitmap(refletRim!!, 0f, 0f, bitmapPaint)
+        if (style.glass > 0) {
+            refletShift.setTranslate((ry * -5).toFloat(), (rx * -1).toFloat())
+            refletPaint.shader.setLocalMatrix(refletShift)
+            canvas.drawCircle(HALF.toFloat(), HALF.toFloat(), HALF.toFloat(), refletPaint)
+        }
+        if (style.shine > 0) drawShine(canvas, rx, ry)
+        if (style.streak > 0) drawStreak(canvas, ry)
+        if (style.glass > 0) {
+            canvas.scale(1f / fs, 1f / fs)
+            canvas.drawBitmap(refletRim!!, 0f, 0f, bitmapPaint)
+        }
         canvas.restore()
+    }
+
+    /**
+     * Brillance : lentille blanche en haut du verre, plus un point de lumière en haut à gauche. Elles glissent un peu
+     * quand la montre penche, comme le reflet d'une lampe restée en place. Le blanc se voit aussi sur un cadran
+     * clair, où le reflet de 2013 ne fait qu'assombrir le pourtour.
+     */
+    private fun drawShine(canvas: Canvas, rx: Double, ry: Double) {
+        val dx = (ry * -SHINE_PARALLAX).toFloat()
+        val dy = (rx * -SHINE_PARALLAX).toFloat()
+        shineCircle.rewind()
+        shineCircle.addCircle(HALF.toFloat() + dx, SHINE_CY + dy, SHINE_CR, Path.Direction.CW)
+        shineLens.op(shineClip, shineCircle, Path.Op.INTERSECT)
+        shineShift.setTranslate(dx, dy)
+        shineLensPaint.shader.setLocalMatrix(shineShift)
+        shineSpotPaint.shader.setLocalMatrix(shineShift)
+        canvas.drawPath(shineLens, shineLensPaint)
+        shineSpot.rewind()
+        shineSpot.addCircle(SPOT_X + dx, SPOT_Y + dy, spotRadius(), Path.Direction.CW)
+        shineSpot.op(shineClip, Path.Op.INTERSECT) // agrandi, le point reste dans le verre
+        canvas.drawPath(shineSpot, shineSpotPaint)
+    }
+
+    private fun spotRadius() = SPOT_R * style.shineSize / 100f
+
+    /**
+     * Trait de brillance : bande claire large et douce, penchée de [STREAK_ANGLE] degrés, celle du logo JulienWeb
+     * au survol. Elle traverse le verre de bord à bord et glisse d'un côté à l'autre quand la montre penche. Pendant
+     * un passage ([streakSweep] < 1), elle arrive de la gauche et ralentit jusqu'à sa place.
+     */
+    private fun drawStreak(canvas: Canvas, ry: Double) {
+        val rest = STREAK_X + (ry * -STREAK_PARALLAX).toFloat()
+        val x = if (streakSweep >= 1f) rest
+        else sweepFrom + (rest - sweepFrom) * sweepCurve.getInterpolation(streakSweep)
+        streakMatrix.setRotate(STREAK_ANGLE)
+        streakMatrix.postTranslate(x, HALF.toFloat())
+        streakBar.transform(streakMatrix, streakPath)
+        streakPath.op(streakClip, Path.Op.INTERSECT)
+        streakPaint.shader.setLocalMatrix(streakMatrix)
+        canvas.drawPath(streakPath, streakPaint)
+    }
+
+    /** Dégradés de la brillance et du trait, à la force de [ClockStyle.shine] et de [ClockStyle.streak]. */
+    private fun updateShine() {
+        val s = style.shine / 100f
+        shineLensPaint.shader = LinearGradient(
+            0f, HALF.toFloat() - SHINE_R, 0f, SHINE_CY + SHINE_CR, white(0.45f * s), white(0.04f * s),
+            Shader.TileMode.CLAMP,
+        )
+        shineSpotPaint.shader = RadialGradient(
+            SPOT_X, SPOT_Y, spotRadius(), white(0.55f * s), white(0f), Shader.TileMode.CLAMP,
+        )
+        val t = white(STREAK_ALPHA * style.streak / 100f)
+        streakPaint.shader = LinearGradient(
+            -STREAK_W / 2, 0f, STREAK_W / 2, 0f, intArrayOf(white(0f), t, white(0f)),
+            floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP,
+        )
     }
 
     // ------------------------------------------------------------------ widget
@@ -451,8 +605,13 @@ class FlatClockRenderer(private val context: Context) {
 
     // ------------------------------------------------------------------ fond
 
-    private fun ensureBackground(): Bitmap =
-        background ?: loadBackground(photoFile, width, height, density).also { background = it }
+    /** Fond de l'image [key], décodé à la première demande ; les autres, hors fondu, sont oubliés au-delà de deux. */
+    private fun background(key: String): Bitmap = backgrounds[key]
+        ?: loadBackground(key.takeIf { it.isNotEmpty() }?.let(::File), width, height, density).also { bmp ->
+            backgrounds[key] = bmp
+            val spare = backgrounds.keys.filter { it != key && it != photoKey && it != fadeFrom }
+            spare.take((backgrounds.size - 2).coerceAtLeast(0)).forEach { backgrounds.remove(it)?.recycle() }
+        }
 
     // ------------------------------------------------------------------ cadran
 

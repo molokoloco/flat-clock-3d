@@ -2,6 +2,18 @@
 
 Versions distribuées, la plus récente en haut. Android 12 au moins, aucune permission demandée.
 
+## 3.3 — 22/12/2026 (site), 25/12/2026 (Google Play, première version publiée)
+
+`versionCode` 7
+
+### Ajouté
+- Sixième modèle : Julien, cadran jaune.
+- Brillance, taille de la brillance et trait de brillance : quatorze réglages en tout.
+- Une image de fond par écran, verrouillage et accueil.
+
+### Modifié
+- Réglages au style de JulienWeb.fr, bloc « À propos ».
+
 ## 3.2 — 22/12/2026 (site)
 
 `versionCode` 6

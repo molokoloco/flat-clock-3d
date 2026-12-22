@@ -7,7 +7,7 @@
     <string name="menu_zone_label">Widget invisible</string>
     <string name="menu_zone_description">Transparent, à poser sur la montre du fond animé : un toucher ouvre Alarmes et Réglages</string>
     <string name="menu_zone_action">Ouvrir le menu : alarmes, réglages de la montre</string>
-    <string name="menu_zone_note">Widget invisible : transparent, à poser sur la montre du fond animé, à l\'accueil. Un toucher ouvre le même menu que le widget Horloge 3D : Alarmes, Réglages de la montre. Le lanceur le met à la première place libre, parfois sur un autre écran : rien n\'y paraît, appui long à cet endroit pour le glisser sur la montre et l\'agrandir.</string>
+    <string name="menu_zone_note">Widget invisible : transparent, à poser sur la montre du fond animé, à l\'accueil. Un toucher ouvre le même menu que le widget Horloge 3D : l\'alarme native de votre téléphone, puis les réglages de la montre. Le lanceur le met à la première place libre, parfois sur un autre écran : rien n\'y paraît, appui long à cet endroit pour le glisser sur la montre et l\'agrandir.</string>
     <string name="add_menu_zone">Ajouter le widget invisible</string>
     <string name="widget3d_description">L\'écusson de flatClock3d, avec trotteuse, sur le fond d\'accueil</string>
     <string name="add_widget">Ajouter l\'Horloge de précision</string>
@@ -17,7 +17,7 @@
     <string name="wallpaper_label">Horloge 3D</string>
     <string name="wallpaper_description">flatClock3d (2013) en fond d\'écran animé : l\'écusson flotte selon l\'inclinaison du téléphone et projette son ombre sur votre photo.</string>
     <string name="pick_photo">Choisir une image</string>
-    <string name="clear_photo">Fond rayé de 2013</string>
+    <string name="clear_photo">Fond par défaut</string>
     <string name="phone_walls_note">Fonds du téléphone : touchez-en un pour le prendre comme image.</string>
     <string name="phone_wall_item">Fond du téléphone %1$d</string>
     <string name="photo_failed">Impossible de lire cette photo</string>
@@ -35,11 +35,13 @@
     <string name="preset_hint">Un modèle règle toute la montre. Chaque réglage reste modifiable ensuite.</string>
     <string name="preset_custom">Montre personnalisée. Touchez un modèle pour repartir de lui.</string>
     <string name="preset_2013">2013</string>
+    <string name="preset_julien">Julien</string>
     <string name="preset_mono">Noir et blanc</string>
     <string name="preset_station">Gare</string>
     <string name="preset_classic">Classique</string>
     <string name="preset_minimal">Minimal</string>
 
+    <string name="dial_yellow">Jaune</string>
     <string name="dial_teal">Turquoise</string>
     <string name="dial_night">Bleu nuit</string>
     <string name="dial_blue">Bleu</string>
@@ -83,13 +85,22 @@
     <string name="digits_none">Aucun</string>
     <string name="label_date">Date</string>
     <string name="label_glass">Reflet du verre</string>
+    <string name="label_shine">Brillance</string>
+    <string name="label_shine_size">Taille de la brillance</string>
+    <string name="label_streak">Trait de brillance</string>
 
     <string name="wallpaper_note">Ces réglages ne touchent pas au widget, posé sans fond sur votre accueil.</string>
     <string name="label_image">Image de fond</string>
+    <string name="image_lock">Image de l\'écran de verrouillage</string>
+    <string name="image_home">Image de l\'écran d\'accueil</string>
+    <string name="image_lock_shared">Pour l\'instant, celle de l\'accueil. Choisissez-en une pour lui seul : aucune icône ne la couvre, elle peut être plus chargée.</string>
+    <string name="image_lock_own">Elle ne sert qu\'au verrouillage : l\'accueil garde la sienne.</string>
+    <string name="image_home_shared">Le verrouillage la reprend tant qu\'il n\'a pas la sienne. Sobre, elle laisse bien voir les icônes.</string>
+    <string name="image_home_own">Elle ne sert qu\'à l\'accueil : le verrouillage a la sienne.</string>
     <string name="label_screen">Écran</string>
     <string name="screen_lock">Verrouillage</string>
     <string name="screen_home">Accueil</string>
-    <string name="screen_hint">Position et taille se règlent pour chaque écran. L\'aperçu montre celui choisi.</string>
+    <string name="screen_hint">Image, position et taille se règlent pour chaque écran. L\'aperçu montre celui choisi.</string>
     <string name="label_position">Position</string>
     <string name="position_hint">Vous pouvez aussi faire glisser la montre dans l\'aperçu.</string>
     <string name="place_center">Au centre</string>
@@ -97,6 +108,7 @@
     <string name="label_size">Taille</string>
     <string name="label_pos_x">De gauche à droite</string>
     <string name="label_pos_y">De haut en bas</string>
+    <string name="motion_note">Le même sur les deux écrans.</string>
     <string name="label_motion">Mouvement 3D</string>
     <string name="motion_none">Immobile</string>
     <string name="percent">%1$d\u00A0%%</string>
@@ -106,8 +118,27 @@
     <string name="menu_no_clock">Aucune appli Horloge ne répond sur ce téléphone.</string>
 
     <string name="section_other">Autres widgets</string>
-    <string name="privacy"><u>Règles de confidentialité</u> : aucune donnée collectée</string>
+    <string name="privacy"><u>Règles de confidentialité : aucune donnée collectée</u></string>
+    <string name="privacy_desc">Règles de confidentialité : aucune donnée collectée. Ouvre la page sur JulienWeb.fr, dans le navigateur</string>
     <string name="privacy_url" translatable="false">https://julienweb.fr/demo/horloge-3d-android-d1b7sd/confidentialite/</string>
+
+    <!-- En-tête : nom de l'appli, puis cette ligne ; le symbole ツ est celui de la marque écrite du site. -->
+    <string name="app_version">V%1$s \u2013 %2$s \u2013 par %3$s \u30C4</string>
+    <string name="header_desc">Flat Clock 3D, version %1$s du %2$s, par JulienWeb.fr : ouvre le site dans le navigateur</string>
+
+    <!-- À propos. Une seule adresse pour la page de l'appli : le lien d'avis et le texte de partage la reprennent. -->
+    <string name="section_about">À propos</string>
+    <string name="product_url" translatable="false">https://julienweb.fr/flat-clock-3d/</string>
+    <string name="feedback"><u>Donner mon avis</u></string>
+    <string name="feedback_desc">Donner mon avis : ouvre la page de Flat Clock 3D sur JulienWeb.fr, dans le navigateur</string>
+    <string name="feedback_note">Une question, une idée de cadran, un souci sur votre téléphone : la page de l\'appli sur JulienWeb.fr a un formulaire. L\'appli n\'envoie rien.</string>
+    <string name="rate"><u>Noter l\'appli sur Google Play</u></string>
+    <string name="rate_desc">Noter l\'appli sur Google Play : ouvre la fiche de l\'appli</string>
+    <string name="share"><u>Partager l\'appli</u></string>
+    <string name="share_desc">Partager l\'appli : choisir où envoyer le lien</string>
+    <string name="share_text">Flat Clock 3D, une horloge en relief pour Android : %1$s</string>
+    <string name="site_name" translatable="false">JulienWeb.fr</string>
+    <string name="site_url" translatable="false">https://julienweb.fr/</string>
     <string name="no_browser">Aucun navigateur pour ouvrir la page.</string>
     <string name="other_note">Horloge de précision : un cadran noir ou blanc, sobre, que ces réglages ne changent pas.</string>
 </resources>

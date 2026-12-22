@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Piste des boutons accolés, posée sur le fond de l'écran. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="@color/track" />
+    <solid android:color="@color/ui_surface" />
     <corners android:radius="14dp" />
 </shape>

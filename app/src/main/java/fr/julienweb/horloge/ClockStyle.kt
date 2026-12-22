@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
+import java.io.File
 
 /** Aiguilles et chiffres : translucides comme en 2013, ou pleins. */
 enum class Ink(val id: String) { TRANSLUCENT("translucide"), WHITE("blanc"), BLACK("noir") }
@@ -40,7 +41,7 @@ enum class ClockFont(
     fun typeface(context: Context): Typeface = context.resources.getFont(res)
 }
 
-/** Les 7 réglages de la montre, les mêmes pour le fond animé et pour le widget « Horloge 3D ». */
+/** Les 10 réglages de la montre, les mêmes pour le fond animé et pour le widget « Horloge 3D ». */
 data class ClockStyle(
     val dial: Int,
     val ink: Ink,
@@ -48,8 +49,17 @@ data class ClockStyle(
     val font: ClockFont,
     val digits: Digits,
     val date: Boolean,
-    /** Reflet du verre, en % de celui de 2013. */
+    /** Reflet du verre, en % de celui de 2013 (100), jusqu'à [GLASS_MAX]. */
     val glass: Int,
+    /** Brillance du verre (22/12/2026) : lueur blanche en haut du cadran, absente en 2013 ; 0 = sans, 100 = la plus forte. */
+    val shine: Int = 0,
+    /** Taille du point de lumière de la brillance, en % de celle de départ ([SHINE_SIZE_MIN] à [SHINE_SIZE_MAX]). */
+    val shineSize: Int = 100,
+    /**
+     * Trait de brillance (22/12/2026) : bande claire en biais, celle du logo JulienWeb au survol, qui passe une fois
+     * à l'allumage de l'écran sur le fond animé ; 0 = sans.
+     */
+    val streak: Int = 0,
 ) {
     /** Cadran clair : le verre y fait de l'ombre au lieu d'éclaircir, et le translucide devient sombre. */
     val lightDial get() = Color.luminance(dial) > LIGHT
@@ -83,12 +93,17 @@ data class ClockStyle(
             .putString(KEY_DIGITS, digits.id)
             .putBoolean(KEY_DATE, date)
             .putInt(KEY_GLASS, glass)
+            .putInt(KEY_SHINE, shine)
+            .putInt(KEY_SHINE_SIZE, shineSize)
+            .putInt(KEY_STREAK, streak)
             .apply()
     }
 
     companion object {
         /** Le turquoise de css/myClock.css (2013). */
         val TEAL = Color.rgb(0x02, 0x68, 0x73)
+        /** Le jaune de JulienWeb (julienweb.fr, couleur secondaire de la charte) : cadran du modèle Julien. */
+        val YELLOW = Color.rgb(0xF5, 0xFF, 0x00)
         private const val LIGHT = 0.35f
         private const val MIN_CONTRAST = 2f
 
@@ -99,9 +114,18 @@ data class ClockStyle(
         private const val KEY_DIGITS = "digits"
         private const val KEY_DATE = "date"
         private const val KEY_GLASS = "glass"
+        private const val KEY_SHINE = "shine"
+        private const val KEY_SHINE_SIZE = "shine_size"
+        private const val KEY_STREAK = "streak"
 
-        /** Les dix pastilles du réglage « Couleur du cadran » : nom lu par TalkBack, couleur. */
+        /** Reflet le plus fort : deux fois celui de 2013. */
+        const val GLASS_MAX = 200
+        const val SHINE_SIZE_MIN = 50
+        const val SHINE_SIZE_MAX = 300
+
+        /** Les onze pastilles du réglage « Couleur du cadran » : nom lu par TalkBack, couleur. */
         val DIALS = listOf(
+            R.string.dial_yellow to YELLOW,
             R.string.dial_teal to TEAL,
             R.string.dial_night to Color.rgb(0x12, 0x23, 0x3F),
             R.string.dial_blue to Color.rgb(0x1F, 0x5F, 0xA8),
@@ -114,9 +138,36 @@ data class ClockStyle(
             R.string.dial_black to Color.rgb(0x0A, 0x0A, 0x0B),
         )
 
-        /** Clés absentes (2.1 mise à jour, première ouverture) : la montre de 2013, à l'identique. */
+        /**
+         * La montre de 2013, celle du modèle « 2013 » : aussi celle des clés absentes, pour qu'une mise à jour ne
+         * change la montre de personne.
+         */
+        val ORIGINAL_2013 = ClockStyle(TEAL, Ink.TRANSLUCENT, SecondHand.MATCHED, ClockFont.ORBITRON, Digits.ALL, true, 100)
+
+        @Volatile private var seedChecked = false
+
+        /**
+         * Installation neuve, jamais mise à jour, sans montre enregistrée : le modèle Julien (mouvement 3D à 200 %
+         * compris) et la montre à 65 % sur l'écran de verrouillage, écrits une fois. Une mise à jour (2.1, 3.x) garde
+         * la montre de 2013 des clés absentes, son mouvement à 100 %, et un verrouillage qui reprend la taille de
+         * l'accueil.
+         */
+        fun seed(context: Context, prefs: SharedPreferences) {
+            if (seedChecked) return
+            seedChecked = true
+            if (prefs.contains(KEY_DIAL)) return
+            val info = context.packageManager.getPackageInfo(context.packageName, 0)
+            if (info.firstInstallTime != info.lastUpdateTime) return
+            Preset.JULIEN.style.save(prefs)
+            val edit = prefs.edit()
+            if (!prefs.contains(ClockPrefs.KEY_MOTION)) edit.putInt(ClockPrefs.KEY_MOTION, Preset.JULIEN.motion)
+            if (!prefs.contains(Screen.LOCK.sizeKey)) edit.putInt(Screen.LOCK.sizeKey, ClockPrefs.DEFAULT_LOCK_SIZE)
+            edit.apply()
+        }
+
+        /** Clés absentes (2.1 mise à jour) : la montre de 2013, à l'identique. */
         fun load(prefs: SharedPreferences): ClockStyle {
-            val d = Preset.Y2013.style
+            val d = ORIGINAL_2013
             fun <T> pick(key: String, all: List<T>, id: (T) -> String, def: T): T {
                 val v = prefs.getString(key, null) ?: return def
                 return all.firstOrNull { id(it) == v } ?: def
@@ -128,7 +179,10 @@ data class ClockStyle(
                 font = pick(KEY_FONT, ClockFont.entries, ClockFont::id, d.font),
                 digits = pick(KEY_DIGITS, Digits.entries, Digits::id, d.digits),
                 date = prefs.getBoolean(KEY_DATE, d.date),
-                glass = prefs.getInt(KEY_GLASS, d.glass).coerceIn(0, 100),
+                glass = prefs.getInt(KEY_GLASS, d.glass).coerceIn(0, GLASS_MAX),
+                shine = prefs.getInt(KEY_SHINE, d.shine).coerceIn(0, 100),
+                shineSize = prefs.getInt(KEY_SHINE_SIZE, d.shineSize).coerceIn(SHINE_SIZE_MIN, SHINE_SIZE_MAX),
+                streak = prefs.getInt(KEY_STREAK, d.streak).coerceIn(0, 100),
             )
         }
 
@@ -136,53 +190,87 @@ data class ClockStyle(
     }
 }
 
-/** Cinq montres toutes faites. Un modèle fixe les 7 réglages de la montre, jamais le fond animé. */
-enum class Preset(val id: String, val label: Int, val style: ClockStyle) {
-    Y2013(
-        "2013", R.string.preset_2013,
-        ClockStyle(ClockStyle.TEAL, Ink.TRANSLUCENT, SecondHand.MATCHED, ClockFont.ORBITRON, Digits.ALL, true, 100),
+/**
+ * Six montres toutes faites, dans l'ordre de la rangée (qui défile). Un modèle fixe les 10 réglages de la montre et
+ * le mouvement 3D ([motion]), jamais l'image du fond ni la place de la montre. La 2013 d'origine
+ * en tête, puis Julien, en jaune JulienWeb ; reflet à 50 %, car sur un cadran clair il assombrit le pourtour (à 200 %,
+ * le jaune tournait au kaki) ; brillance 56 % et trait 62 %, valeurs réglées à la main. Le Minimal
+ * garde son cadran anthracite. Mouvement : 2013 à 100 % ; Julien et Classique à 200 % ; Noir et blanc 80 % ; Minimal 50 % ; Gare 30 %.
+ * Le modèle reste coché si l'on bouge ensuite le
+ * mouvement.
+ */
+enum class Preset(val id: String, val label: Int, val style: ClockStyle, val motion: Int = ClockPrefs.MAX_MOTION) {
+    Y2013("2013", R.string.preset_2013, ClockStyle.ORIGINAL_2013, ClockPrefs.DEFAULT_MOTION),
+    JULIEN(
+        "julien", R.string.preset_julien,
+        ClockStyle(
+            ClockStyle.YELLOW, Ink.BLACK, SecondHand.MATCHED, ClockFont.ORBITRON, Digits.ALL, true, 50,
+            shine = 56, shineSize = 140, streak = 62,
+        ),
     ),
     MONO(
         "noir-et-blanc", R.string.preset_mono,
         ClockStyle(
             Color.rgb(0x0A, 0x0A, 0x0B), Ink.WHITE, SecondHand.MATCHED, ClockFont.MONTSERRAT, Digits.QUARTERS, false, 45,
+            streak = 60,
         ),
+        motion = 80,
     ),
     STATION(
         "gare", R.string.preset_station,
         ClockStyle(Color.rgb(0xF4, 0xF4, 0xF1), Ink.BLACK, SecondHand.RED, ClockFont.BEBAS, Digits.ALL, false, 50),
+        motion = 30,
     ),
     CLASSIC(
         "classique", R.string.preset_classic,
         ClockStyle(
             Color.rgb(0x12, 0x23, 0x3F), Ink.WHITE, SecondHand.MATCHED, ClockFont.PLAYFAIR, Digits.ROMAN, true, 60,
+            shine = 45, shineSize = 120,
         ),
     ),
     MINIMAL(
         "minimal", R.string.preset_minimal,
         ClockStyle(
             Color.rgb(0x2D, 0x31, 0x36), Ink.WHITE, SecondHand.NONE, ClockFont.MONTSERRAT, Digits.NONE, false, 30,
+            streak = 35,
         ),
+        motion = 50,
     ),
 }
 
 /** Emplacements tout faits de la montre dans le fond animé : taille et centre, en % de l'écran. */
 enum class Placement(val id: String, val size: Int, val x: Int, val y: Int) {
-    /** Celui de la démo de 2013, et de la 2.1. */
+    /** Celui de la démo de 2013, et de la 2.1 ; plus petit sur l'écran de verrouillage ([size]). */
     CENTER("centre", ClockPrefs.DEFAULT_SIZE, ClockPrefs.DEFAULT_POS_X, ClockPrefs.DEFAULT_POS),
     /** La place et la taille d'un widget 2 x 2 en haut à gauche de l'accueil, à côté de la météo. */
     TOP_LEFT("haut-gauche", 47, 31, 21);
 
-    val spot get() = Spot(size, x, y)
+    /** Plus petite sur l'écran de verrouillage, où 80 % était un peu trop grand. */
+    fun size(screen: Screen) = if (this == CENTER && screen == Screen.LOCK) ClockPrefs.DEFAULT_LOCK_SIZE else size
 }
 
 /**
- * Les deux écrans du fond animé, chacun avec sa place et sa taille de montre (3.1). L'accueil garde les clés de la
- * 2.1 et de la 3.0 ; le verrouillage a les siennes, et tant qu'il n'a pas été réglé, il reprend celles de l'accueil.
+ * Les deux écrans du fond animé, chacun avec sa place et sa taille de montre (3.1), et son image de fond (3.3).
+ * L'accueil garde les clés et le fichier de la 2.1 et de la 3.0 ; le verrouillage a les siens, et tant qu'il n'a pas
+ * été réglé, il reprend ceux de l'accueil.
+ *
+ * Une image détaillée sur l'écran de verrouillage, une plus sobre sur l'accueil pour bien voir les icônes.
  */
-enum class Screen(val id: String, val sizeKey: String, val xKey: String, val yKey: String) {
-    LOCK("verrouillage", "lock_size", "lock_pos_x", "lock_pos"),
-    HOME("accueil", ClockPrefs.KEY_SIZE, ClockPrefs.KEY_POS_X, ClockPrefs.KEY_POS),
+enum class Screen(
+    val id: String, val sizeKey: String, val xKey: String, val yKey: String,
+    /** Horodatage de la dernière image choisie pour cet écran, 0 = fond par défaut ; [photoFile] : l'image. */
+    val photoKey: String, val photoFile: String,
+) {
+    LOCK("verrouillage", "lock_size", "lock_pos_x", "lock_pos", "lock_photo", "fond_verrouillage.jpg"),
+    HOME("accueil", ClockPrefs.KEY_SIZE, ClockPrefs.KEY_POS_X, ClockPrefs.KEY_POS, ClockPrefs.KEY_PHOTO,
+        ClockPrefs.PHOTO_FILE);
+
+    /** Vrai si cet écran a son propre fond (image ou fond par défaut) ; faux : le verrouillage suit l'accueil. */
+    fun ownPhoto(prefs: SharedPreferences) = this == HOME || prefs.contains(photoKey)
+
+    /** Image de fond de cet écran, ou null pour le fond par défaut. */
+    fun photo(context: Context, prefs: SharedPreferences): File? =
+        context.getFileStreamPath(if (ownPhoto(prefs)) photoFile else HOME.photoFile).takeIf { it.exists() }
 }
 
 /** Place de la montre sur un écran : taille en % du plus petit côté, centre en % de la largeur et de la hauteur. */
@@ -215,14 +303,19 @@ object ClockPrefs {
     const val KEY_SIZE = "size"          // % du plus petit côté de l'écran
     const val KEY_POS = "pos"            // % de la hauteur, centre de l'horloge
     const val KEY_POS_X = "pos_x"        // % de la largeur, centre de l'horloge
-    const val KEY_PHOTO = "photo"        // horodatage de la dernière photo choisie, 0 = fond rayé
+    const val KEY_PHOTO = "photo"        // horodatage de la dernière image de l'accueil, 0 = fond par défaut
     const val KEY_MOTION = "motion"      // force du mouvement 3D, % de celle de la 2.1
-    const val PHOTO_FILE = "fond.jpg"
+    const val PHOTO_FILE = "fond.jpg"    // image de l'accueil, et du verrouillage tant qu'il n'a pas la sienne
 
     const val DEFAULT_SIZE = 80
+    /** Écran de verrouillage, installation neuve et emplacement « Au centre ». */
+    const val DEFAULT_LOCK_SIZE = 65
     const val DEFAULT_POS = 50
     const val DEFAULT_POS_X = 50
     const val DEFAULT_MOTION = 100
+    const val MAX_MOTION = 200
 
-    fun of(context: Context): SharedPreferences = context.getSharedPreferences(NAME, Context.MODE_PRIVATE)
+    /** Réglages de la montre ; à la première lecture d'une installation neuve, le modèle Julien ([ClockStyle.seed]). */
+    fun of(context: Context): SharedPreferences =
+        context.getSharedPreferences(NAME, Context.MODE_PRIVATE).also { ClockStyle.seed(context, it) }
 }

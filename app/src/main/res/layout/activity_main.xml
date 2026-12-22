@@ -322,6 +322,29 @@
                     android:text="@string/clear_photo" />
             </LinearLayout>
 
+            <!-- Fonds livrés avec le téléphone (PhoneWallpapers) : vignettes ajoutées par MainActivity, caché sans fonds. -->
+            <TextView
+                android:id="@+id/phone_walls_note"
+                style="@style/Note"
+                android:layout_marginTop="12dp"
+                android:text="@string/phone_walls_note"
+                android:visibility="gone" />
+
+            <HorizontalScrollView
+                android:id="@+id/phone_walls_scroll"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:scrollbars="none"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:id="@+id/phone_walls"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+
             <LinearLayout
                 style="@style/Row">
 
@@ -455,6 +478,31 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:text="@string/add_widget" />
+
+            <TextView
+                style="@style/Note"
+                android:layout_marginTop="16dp"
+                android:text="@string/menu_zone_note" />
+
+            <Button
+                android:id="@+id/add_menu_zone"
+                style="@style/ActionButton.Secondary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/add_menu_zone" />
+
+            <TextView
+                android:id="@+id/privacy"
+                style="@style/Note"
+                android:layout_marginTop="20dp"
+                android:background="?android:attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:text="@string/privacy"
+                android:textColor="@color/accent" />
         </LinearLayout>
     </ScrollView>
 

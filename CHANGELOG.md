@@ -2,6 +2,18 @@
 
 Versions distribuées, la plus récente en haut. Android 12 au moins, aucune permission demandée.
 
+## 3.2 — 22/12/2026 (site)
+
+`versionCode` 6
+
+### Ajouté
+- Widget invisible à poser sur la montre du fond animé : un toucher y ouvre le menu des alarmes.
+- Fonds d'origine du téléphone proposés en vignettes.
+- Lien vers les règles de confidentialité.
+
+### Corrigé
+- Trotteuse du widget 3D jusqu'au bord du cadran, quelle que soit la forme du widget.
+
 ## 3.1 — 21/12/2026 (site)
 
 `versionCode` 5

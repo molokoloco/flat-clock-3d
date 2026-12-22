@@ -5,18 +5,19 @@ Le lanceur HyperOS (Flutter) refuse les aiguilles envoyées en bitmap (setIcon :
 prend que des ressources. Ce script refait donc FlatClockRenderer.drawHand à l'identique (cotes de
 css/myClock.css : rectangle arrondi de `top` à 146 px CSS, ombre 0 0 3px hors de l'aiguille, moyeu rond pour les
 aiguilles pleines et la trotteuse rouge), dans un carré de WIDGET_SIDE px, axe au centre, à la même échelle que les
-calques que FlatClockRenderer.renderWidget dessine en ImageView. Changer une cote ou une couleur ici = la changer
-dans le renderer (constantes du companion et Palette).
+calques carrés que FlatClockRenderer.renderWidget dessine en ImageView (boîte de 2 x WIDGET_HALF px CSS) et que le
+cadran vide drawable/clock3d_dial_v4.xml. Changer une cote ou une couleur ici = la changer dans le renderer
+(constantes du companion et Palette).
 
 Jeux : 4 encres x 3 trotteuses = 12 mises en page. « translucide assortie » est la montre de 2013 :
-layout/widget_clock3d.xml (écrit à la main) et les aiguilles d'heure et de minute *_v3, que ce script ne touche pas.
+layout/widget_clock3d.xml. Ses aiguilles d'heure et de minute (encre « clair ») sont celles de la 2.1, refaites ici
+à l'identique (écart max 0 contre les PNG de la 2.1, vérifié le 22/12/2026 avant le passage à la boîte carrée).
 
-Trotteuses (3.1, suffixe SECOND_VERSION) : tracées plus longues puis coupées sur le cercle du cadran intérieur
-(rayon INNER_R), comme FlatClockRenderer.secondPath ; leur bout suit ce bord sur toute leur largeur. Couverture
-calculée sur la distance signée à la forme, au pixel près, sans l'arrondi des coordonnées de ImageDraw.
+Trotteuses (depuis la 3.1) : tracées plus longues puis coupées sur le cercle du cadran intérieur (rayon INNER_R),
+comme FlatClockRenderer.secondPath ; leur bout suit ce bord sur toute leur largeur. Couverture calculée sur la
+distance signée à la forme, au pixel près, sans l'arrondi des coordonnées de ImageDraw.
 
     python tools/gen-clock3d-hands.py            # PNG (nouveaux) + mises en page
-    python tools/gen-clock3d-hands.py --check    # refait les heures et minutes de 2013 et les compare aux *_v3
     python tools/gen-clock3d-hands.py --measure  # bout des trotteuses contre bord du cadran, à toutes les tailles
 """
 import os
@@ -26,7 +27,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 WIDGET_SIDE = 1280      # FlatClockRenderer.WIDGET_SIDE
-WIDGET_HALF = 133.0     # FlatClockRenderer.WIDGET_HALF (demi-largeur de la boîte du widget, px CSS)
+WIDGET_HALF = 144.0     # FlatClockRenderer.WIDGET_HALF_H : demi-côté de la boîte carrée des calques du widget, px CSS
 SS = 4                  # suréchantillonnage de l'anticrénelage
 
 k = WIDGET_SIDE / (2 * WIDGET_HALF)
@@ -35,10 +36,8 @@ fs = n / 260.0
 c = WIDGET_SIDE / 2.0   # l'axe (130,130) CSS tombe au centre du carré
 
 # Le lanceur HyperOS garde en cache les aiguilles par nom de ressource, même après une mise à jour de l'appli :
-# toute nouvelle échelle ou couleur doit changer de nom (suffixe VERSION).
-VERSION = 'v4'
-VERSION_2013 = 'v3'
-SECOND_VERSION = 'v5'   # trotteuses coupées sur le cadran intérieur (3.1), les quatre encres et la rouge
+# toute nouvelle échelle ou couleur doit changer de nom (suffixe VERSION). v6 : boîte carrée (22/12/2026).
+VERSION = 'v6'
 
 RES = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app', 'src', 'main', 'res')
 OUT = os.path.join(RES, 'drawable-nodpi')
@@ -135,7 +134,13 @@ def save(img, name, version=VERSION):
 
 
 LAYOUT = """<?xml version="1.0" encoding="utf-8"?>
-<!-- Généré par tools/gen-clock3d-hands.py : widget_clock3d.xml avec d'autres aiguilles. Ne pas modifier à la main. -->
+<!--
+  Généré par tools/gen-clock3d-hands.py, ne pas modifier à la main. Widget « Horloge 3D » : fond transparent. Trois
+  calques carrés de 1280 px, axe au centre, réduits du même facteur : l'écusson et son ombre (ImageView,
+  centerInside), les aiguilles (AnalogClock, cadran vide carré de même taille ; en ressources, le lanceur HyperOS
+  refuse les aiguilles en bitmap et garde les ressources en cache par nom : suffixe _vN changé à chaque nouvelle
+  échelle), le verre (ImageView) au-dessus.
+-->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
@@ -151,7 +156,7 @@ LAYOUT = """<?xml version="1.0" encoding="utf-8"?>
         android:id="@+id/clock3d"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:dial="@drawable/clock3d_dial_v3"
+        android:dial="@drawable/clock3d_dial_v4"
         android:hand_hour="@drawable/{hour}"
         android:hand_minute="@drawable/{minute}"{second} />
 
@@ -166,10 +171,8 @@ LAYOUT = """<?xml version="1.0" encoding="utf-8"?>
 
 
 def res(ink, part):
-    """Nom de la ressource ; heure et minute translucides claires : celles de la 2.1, déjà en place."""
-    if part == 'second':
-        return f'clock3d_hand_second_{ink}_{SECOND_VERSION}'
-    return f'clock3d_hand_{part}_{VERSION_2013}' if ink == 'clair' else f'clock3d_hand_{part}_{ink}_{VERSION}'
+    """Nom de la ressource."""
+    return f'clock3d_hand_{part}_{ink}_{VERSION}'
 
 
 def bilinear(img, x, y):
@@ -284,29 +287,18 @@ def main():
     if '--measure' in sys.argv:
         measure()
         return
-    if '--check' in sys.argv:
-        color, alpha, shadow, _ = INKS['clair']
-        for part, dims in (('hour', HOUR), ('minute', MINUTE)):
-            ref = np.asarray(Image.open(os.path.join(OUT, f'clock3d_hand_{part}_{VERSION_2013}.png')).convert('RGBA'), int)
-            new = np.asarray(hand(dims, color, alpha, shadow), int)
-            print(part, 'écart max avec', VERSION_2013, ':', np.abs(ref - new).max())
-        return
     for ink, (color, alpha, shadow, cap) in INKS.items():
-        if ink == 'clair':
-            continue
         save(hand(HOUR, color, alpha, shadow), f'hour_{ink}')
         save(hand(MINUTE, color, alpha, shadow, cap), f'minute_{ink}')
-    for ink, (color, alpha, shadow, cap) in INKS.items():
-        save(compose(second_mask(), color, alpha, shadow), f'second_{ink}', SECOND_VERSION)
-    save(compose(second_mask(RED_CAP), RED, 1.0, 0.45), 'second_rouge', SECOND_VERSION)
+        save(compose(second_mask(), color, alpha, shadow), f'second_{ink}')
+    save(compose(second_mask(RED_CAP), RED, 1.0, 0.45), 'second_rouge')
     for ink in INKS:
         for second in ('assortie', 'rouge', 'sans'):
-            if (ink, second) == ('clair', 'assortie'):
-                continue        # layout/widget_clock3d.xml
-            name = {'assortie': res(ink, 'second'), 'rouge': f'clock3d_hand_second_rouge_{SECOND_VERSION}',
-                    'sans': None}[second]
+            name = {'assortie': res(ink, 'second'), 'rouge': res('rouge', 'second'), 'sans': None}[second]
             attr = f'\n        android:hand_second="@drawable/{name}"' if name else ''
-            path = os.path.join(RES, 'layout', f'widget_clock3d_{ink}_{second}.xml')
+            # translucide clair, trotteuse assortie : la montre de 2013, mise en page par défaut
+            file = 'widget_clock3d.xml' if (ink, second) == ('clair', 'assortie') else f'widget_clock3d_{ink}_{second}.xml'
+            path = os.path.join(RES, 'layout', file)
             with open(path, 'w', encoding='utf-8', newline='\n') as f:
                 f.write(LAYOUT.format(hour=res(ink, 'hour'), minute=res(ink, 'minute'), second=attr))
             print(os.path.basename(path))

@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Généré par tools/gen-clock3d-hands.py : widget_clock3d.xml avec d'autres aiguilles. Ne pas modifier à la main. -->
+<!--
+  Généré par tools/gen-clock3d-hands.py, ne pas modifier à la main. Widget « Horloge 3D » : fond transparent. Trois
+  calques carrés de 1280 px, axe au centre, réduits du même facteur : l'écusson et son ombre (ImageView,
+  centerInside), les aiguilles (AnalogClock, cadran vide carré de même taille ; en ressources, le lanceur HyperOS
+  refuse les aiguilles en bitmap et garde les ressources en cache par nom : suffixe _vN changé à chaque nouvelle
+  échelle), le verre (ImageView) au-dessus.
+-->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
@@ -15,9 +21,9 @@
         android:id="@+id/clock3d"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:dial="@drawable/clock3d_dial_v3"
-        android:hand_hour="@drawable/clock3d_hand_hour_sombre_v4"
-        android:hand_minute="@drawable/clock3d_hand_minute_sombre_v4" />
+        android:dial="@drawable/clock3d_dial_v4"
+        android:hand_hour="@drawable/clock3d_hand_hour_sombre_v6"
+        android:hand_minute="@drawable/clock3d_hand_minute_sombre_v6" />
 
     <ImageView
         android:id="@+id/reflet3d"

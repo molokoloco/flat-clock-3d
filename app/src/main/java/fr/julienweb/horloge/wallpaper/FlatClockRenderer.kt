@@ -55,15 +55,20 @@ class FlatClockRenderer(private val context: Context) {
         /** Glissement de l'ombre par degré d'inclinaison (px CSS avant perspective) : la parallaxe. */
         private const val SHADOW_PARALLAX = 2.0
         /**
-         * Widget : une boîte de 2 x WIDGET_HALF sur 2 x WIDGET_HALF_H px CSS, axe des aiguilles au centre, rendue en
-         * WIDGET_SIDE x WIDGET_SIDE_H px. Pour que l'écusson remplisse la largeur (aligné sur les widgets carrés
-         * du lanceur), l'ombre du widget est resserrée : décalée vers le bas seulement (WIDGET_SHADOW_DY), même
-         * rayon, flou WIDGET_SHADOW_SIGMA. Même taille de cadran vide : drawable/clock3d_dial_v3.xml ; aiguilles :
-         * tools/gen-clock3d-hands.py (WIDGET_HALF).
+         * Boîte de la montre figée, axe des aiguilles au centre. Vignettes ([renderStill]) : 2 x WIDGET_HALF sur
+         * 2 x WIDGET_HALF_H px CSS, l'écusson à la largeur. Calques du widget ([renderWidget]) : carrée,
+         * 2 x WIDGET_HALF_H de côté, rendue en WIDGET_SIDE px. Carrée parce que le lanceur HyperOS réduit les
+         * aiguilles de l'AnalogClock du rapport plus petit côté du widget / plus grand côté du cadran vide, quand
+         * l'ImageView réduit le corps du rapport le plus petit des deux côtés : avec un cadran et des calques
+         * carrés de même taille, les deux règles (et celle d'Android) donnent le même facteur (22/12/2026, widget
+         * 5x5 de 1116 x 1149 px : trotteuse 11 px trop courte avec l'ancienne boîte de 1280 x 1386). Ombre
+         * resserrée : décalée vers le bas seulement (WIDGET_SHADOW_DY), même rayon, flou WIDGET_SHADOW_SIGMA.
+         * Même taille de cadran vide : drawable/clock3d_dial_v4.xml ; aiguilles : tools/gen-clock3d-hands.py
+         * (WIDGET_HALF du script = WIDGET_HALF_H).
          */
         const val WIDGET_SIDE = 1280
         private const val WIDGET_HALF = 133.0
-        private const val WIDGET_HALF_H = 144.0         // 1280 -> 1386 px de haut
+        private const val WIDGET_HALF_H = 144.0
         private const val WIDGET_SHADOW_DY = 6.0
         private const val WIDGET_SHADOW_SIGMA = 3f
         private const val WIDGET_SHADOW_ALPHA = 0.55f
@@ -334,15 +339,15 @@ class FlatClockRenderer(private val context: Context) {
     // ------------------------------------------------------------------ widget
 
     /**
-     * Calques du widget « Horloge 3D », écusson figé à plat (rx = ry = 0), fond transparent, boîte de
-     * [WIDGET_SIDE] x 1386 px centrée sur l'axe : [body] = ombre resserrée + tranche + cadran sans
+     * Calques du widget « Horloge 3D », écusson figé à plat (rx = ry = 0), fond transparent, boîte carrée de
+     * [WIDGET_SIDE] px centrée sur l'axe : [body] = ombre resserrée + tranche + cadran sans
      * aiguilles ; [reflet] = verre, posé au-dessus des aiguilles. Les aiguilles sont des ressources PNG
      * (tools/gen-clock3d-hands.py) à la même échelle : le lanceur HyperOS refuse les aiguilles en bitmap.
      */
     class WidgetLayers(val body: Bitmap, val reflet: Bitmap)
 
     fun renderWidget(now: Long): WidgetLayers {
-        val body = boxBitmap(WIDGET_SIDE)
+        val body = boxBitmap(WIDGET_SIDE, square = true)
         val base = buildFaceBase(face!!.width, dateFormat.format(Calendar.getInstance().apply { timeInMillis = now }.time))
         val c = Canvas(body)
         drawBoxShadow(c)
@@ -366,13 +371,14 @@ class FlatClockRenderer(private val context: Context) {
         return bmp
     }
 
-    /** Boîte du widget en [side] px de large, et l'horloge placée dedans. */
-    private fun boxBitmap(side: Int): Bitmap {
+    /** Boîte en [side] px de large ([square] : celle des calques du widget), et l'horloge placée dedans. */
+    private fun boxBitmap(side: Int, square: Boolean = false): Bitmap {
         // L'ombre resserrée doit tenir dans la boîte (2,5 sigma sous le disque).
         check(HALF + WIDGET_SHADOW_DY + 2.5 * WIDGET_SHADOW_SIGMA <= WIDGET_HALF_H) { "ombre hors de la boîte" }
+        val halfW = if (square) WIDGET_HALF_H else WIDGET_HALF
         width = side
-        height = (side * WIDGET_HALF_H / WIDGET_HALF).roundToInt()
-        k = width / (2 * WIDGET_HALF)
+        height = (side * WIDGET_HALF_H / halfW).roundToInt()
+        k = width / (2 * halfW)
         originX = width / 2.0 - HALF * k
         originY = height / 2.0 - HALF * k
         rebuildBitmaps()

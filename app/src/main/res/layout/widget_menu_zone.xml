@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget invisible (MenuZoneWidgetProvider) : rien à voir, toute la surface est touchable. Le toucher est posé sur
+     l'image, comme sur le reflet du widget Horloge 3D (voir drawable/menu_zone_touch.xml). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/menu_zone"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@string/menu_zone_action"
+        android:scaleType="fitXY"
+        android:src="@drawable/menu_zone_touch" />
+</FrameLayout>

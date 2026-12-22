@@ -145,7 +145,7 @@ class Clock3dWidgetProvider : AppWidgetProvider() {
          * Modifiable : le lanceur y ajoute la place du widget (sourceBounds), où le menu s'ouvre. Intention explicite,
          * vers une activité non exportée de l'appli : rien d'autre ne peut en être tiré.
          */
-        private fun menuIntent(context: Context): PendingIntent = PendingIntent.getActivity(
+        internal fun menuIntent(context: Context): PendingIntent = PendingIntent.getActivity(
             context, 2,
             Intent(context, WidgetMenuActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,

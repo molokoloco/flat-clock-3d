@@ -1,6 +1,7 @@
 package fr.julienweb.horloge
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
@@ -17,7 +18,10 @@ import android.text.SpannableString
 import android.text.Spanned
 import android.util.TypedValue
 import android.view.View
+import android.view.ViewGroup
+import android.view.WindowInsets
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
@@ -28,10 +32,12 @@ import android.widget.TextView
 import android.widget.Toast
 import fr.julienweb.horloge.settings.ClockFontSpan
 import fr.julienweb.horloge.settings.ClockPreviewView
+import fr.julienweb.horloge.settings.PhoneWallpapers
 import fr.julienweb.horloge.settings.SwatchDrawable
 import fr.julienweb.horloge.wallpaper.FlatClockRenderer
 import fr.julienweb.horloge.wallpaper.WallpaperPicker
 import fr.julienweb.horloge.widget3d.Clock3dWidgetProvider
+import fr.julienweb.horloge.widget3d.MenuZoneWidgetProvider
 import java.util.Calendar
 import java.util.concurrent.Executors
 import kotlin.math.max
@@ -41,7 +47,7 @@ import kotlin.math.roundToInt
  * Les réglages, et tout ce que fait l'appli : la montre en direct en haut, les 5 modèles, les 7 réglages de la montre
  * (fond animé et widget), les 4 du fond animé, et en bas les deux boutons qui posent le fond et le widget.
  *
- * Ouverte par l'icône, par un toucher sur le widget « Horloge 3D », par la roue dentée de l'aperçu système du fond animé
+ * Ouverte par l'icône, par le menu du widget « Horloge 3D », par la roue dentée de l'aperçu système du fond animé
  * et par les raccourcis de l'icône (xml/shortcuts.xml, actions ACTION_*).
  *
  * Un réglage est enregistré dès qu'il est choisi, ou quand on lâche son curseur : le fond animé le lit à sa prochaine
@@ -56,6 +62,8 @@ class MainActivity : Activity() {
     private var editing = Screen.LOCK
     private val preview by lazy { findViewById<ClockPreviewView>(R.id.preview) }
     private val background = Executors.newSingleThreadExecutor()
+    /** Vignettes des fonds du téléphone : à part, pour ne pas retarder le fond de l'aperçu. */
+    private val thumbs = Executors.newSingleThreadExecutor()
 
     private var style = Preset.Y2013.style
     /** Couleur du cadran en teinte, saturation, luminosité : gardée à part, un gris n'a plus de teinte à relire. */
@@ -73,6 +81,7 @@ class MainActivity : Activity() {
         style = ClockStyle.load(prefs)
         editing = Screen.entries.firstOrNull { it.id == ui.getString("ecran", null) } ?: Screen.LOCK
         setContentView(R.layout.activity_main)
+        fitSystemBars()
         bindPresets()
         bindDial()
         bindWatch()
@@ -80,8 +89,36 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.set_wallpaper).setOnClickListener { WallpaperPicker.open(this) }
         findViewById<Button>(R.id.add_widget3d).setOnClickListener { requestPin(Clock3dWidgetProvider::class.java) }
         findViewById<Button>(R.id.add_widget).setOnClickListener { requestPin(ClockWidgetProvider::class.java) }
+        findViewById<Button>(R.id.add_menu_zone).setOnClickListener { requestPin(MenuZoneWidgetProvider::class.java) }
+        findViewById<View>(R.id.privacy).setOnClickListener { openPrivacy() }
         otherOpen = isOtherDial()
         if (savedInstanceState == null) handleShortcut(intent)
+    }
+
+    /**
+     * Règles de confidentialité en ligne : Google Play exige d'y mener depuis l'appli. Le navigateur ouvre la page,
+     * l'appli reste sans permission Internet.
+     */
+    private fun openPrivacy() {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.privacy_url))))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.no_browser, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /**
+     * Bord à bord, imposé dès `targetSdk 36` (Android 16 ignore `windowOptOutEdgeToEdgeEnforcement`) : la fenêtre
+     * passe sous la barre d'état et la barre de navigation. Le contenu s'en écarte ; son fond (`ground`) reste dessous,
+     * comme l'ancienne couleur des barres.
+     */
+    private fun fitSystemBars() {
+        val root = findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
+        root.setOnApplyWindowInsetsListener { v, insets ->
+            val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            WindowInsets.CONSUMED
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -112,6 +149,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         background.shutdown()
+        thumbs.shutdownNow()
         super.onDestroy()
     }
 
@@ -307,10 +345,12 @@ class MainActivity : Activity() {
         clear.setOnClickListener {
             deleteFile(ClockPrefs.PHOTO_FILE)
             prefs.edit().putLong(ClockPrefs.KEY_PHOTO, 0L).apply()
+            ui.edit().remove(KEY_PHONE_WALL).apply()
             loadPhoto()
             refreshers.forEach { it() }
         }
         refreshers += { clear.isEnabled = getFileStreamPath(ClockPrefs.PHOTO_FILE).exists() }
+        bindPhoneWalls()
 
         // Écran réglé : place et taille sont propres au verrouillage et à l'accueil.
         val screens = findViewById<RadioGroup>(R.id.screen)
@@ -461,26 +501,89 @@ class MainActivity : Activity() {
     }
 
     /** Copie la photo, déjà tournée selon l'EXIF par ImageDecoder, réduite à la taille de l'écran. */
-    private fun savePhoto(uri: Uri) {
+    private fun savePhoto(uri: Uri) = saveBackground(null) { screen ->
+        ImageDecoder.decodeBitmap(ImageDecoder.createSource(contentResolver, uri)) { d, info, _ ->
+            d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            val longest = max(info.size.width, info.size.height)
+            var sample = 1
+            while (longest / (sample * 2) >= screen) sample *= 2
+            d.setTargetSampleSize(sample)
+        }
+    }
+
+    /**
+     * Enregistre l'image de fond, que [decode] lit à au moins [screen] px de grand côté ; [phoneWall] retient quel fond
+     * du téléphone c'est (null pour une photo).
+     */
+    private fun saveBackground(phoneWall: String?, decode: (screen: Int) -> Bitmap) {
         val ok = runCatching {
-            val screen = max(preview.screenWidth, preview.screenHeight)
-            val bmp = ImageDecoder.decodeBitmap(ImageDecoder.createSource(contentResolver, uri)) { d, info, _ ->
-                d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-                val longest = max(info.size.width, info.size.height)
-                var sample = 1
-                while (longest / (sample * 2) >= screen) sample *= 2
-                d.setTargetSampleSize(sample)
-            }
+            val bmp = decode(max(preview.screenWidth, preview.screenHeight))
             val tmp = getFileStreamPath(ClockPrefs.PHOTO_FILE + ".tmp")
             tmp.outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 92, it) }
             bmp.recycle()
             check(tmp.renameTo(getFileStreamPath(ClockPrefs.PHOTO_FILE)))
             prefs.edit().putLong(ClockPrefs.KEY_PHOTO, System.currentTimeMillis()).apply()
+            ui.edit().putString(KEY_PHONE_WALL, phoneWall).apply()
         }.isSuccess
         runOnUiThread {
             if (isDestroyed) return@runOnUiThread
             if (ok) loadPhoto() else Toast.makeText(this, R.string.photo_failed, Toast.LENGTH_SHORT).show()
             refreshers.forEach { it() }
+        }
+    }
+
+    /**
+     * Fonds livrés avec le téléphone ([PhoneWallpapers]) : une vignette par fond, au format de l'écran ; un toucher la
+     * prend comme image de fond. Rangée cachée quand le téléphone n'en laisse lire aucun.
+     */
+    private fun bindPhoneWalls() {
+        val row = findViewById<LinearLayout>(R.id.phone_walls)
+        val d = resources.displayMetrics.density
+        val w = (64 * d).roundToInt()
+        val h = (w * preview.screenHeight.toFloat() / preview.screenWidth.coerceAtLeast(1)).roundToInt()
+        val tiles = ArrayList<Pair<String, ImageView>>()
+        fun mark() {
+            val now = ui.getString(KEY_PHONE_WALL, null)
+            tiles.forEach { (key, tile) ->
+                tile.foreground = if (key != now) null else GradientDrawable().apply {
+                    setStroke((3 * d).roundToInt(), getColor(R.color.brand))
+                    cornerRadius = 12 * d
+                }
+            }
+        }
+        refreshers += ::mark
+        thumbs.execute {
+            val items = PhoneWallpapers.list(this)
+            items.forEachIndexed { i, item ->
+                if (isDestroyed) return@execute
+                val bmp = PhoneWallpapers.thumbnail(this, item, w, h) ?: return@forEachIndexed
+                val key = item.key
+                runOnUiThread {
+                    if (isDestroyed) return@runOnUiThread
+                    val tile = ImageView(this).apply {
+                        setImageBitmap(bmp)
+                        scaleType = ImageView.ScaleType.CENTER_CROP
+                        setBackgroundResource(R.drawable.phone_wall_tile)
+                        clipToOutline = true
+                        contentDescription = getString(R.string.phone_wall_item, i + 1)
+                        tag = "fond-tel:${i + 1}"
+                        setOnClickListener {
+                            this@MainActivity.background.execute {
+                                saveBackground(key) { screen ->
+                                    checkNotNull(PhoneWallpapers.full(this@MainActivity, item, screen))
+                                }
+                            }
+                        }
+                    }
+                    row.addView(tile, LinearLayout.LayoutParams(w, h).apply {
+                        if (row.childCount > 0) marginStart = (8 * d).roundToInt()
+                    })
+                    tiles += key to tile
+                    findViewById<View>(R.id.phone_walls_note).visibility = View.VISIBLE
+                    findViewById<View>(R.id.phone_walls_scroll).visibility = View.VISIBLE
+                    mark()
+                }
+            }
         }
     }
 
@@ -498,6 +601,8 @@ class MainActivity : Activity() {
 
     companion object {
         private const val REQ_PHOTO = 1
+        /** Dans les préférences de l'écran : fond du téléphone pris comme image (`PhoneWallpapers.Item.key`). */
+        private const val KEY_PHONE_WALL = "fond_tel"
         const val ACTION_WALLPAPER = "fr.julienweb.horloge.action.WALLPAPER"
         const val ACTION_PHOTO = "fr.julienweb.horloge.action.PHOTO"
         const val ACTION_WIDGET3D = "fr.julienweb.horloge.action.WIDGET3D"

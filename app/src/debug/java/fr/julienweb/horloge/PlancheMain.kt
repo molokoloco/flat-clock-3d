@@ -39,7 +39,7 @@ object PlancheMain {
         }
     }
 
-    private fun parse(arg: String): Pair<String, ClockStyle> {
+    internal fun parse(arg: String): Pair<String, ClockStyle> {
         val (name, spec) = arg.split("=", limit = 2)
         val v = spec.split(",")
         return name to ClockStyle(
@@ -49,7 +49,7 @@ object PlancheMain {
     }
 
     /** Contexte dont les ressources (polices) viennent de l'APK poussé, pas de celui installé. */
-    private fun apkContext(apk: String): Context {
+    internal fun apkContext(apk: String): Context {
         val thread = Class.forName("android.app.ActivityThread").getMethod("systemMain").invoke(null)!!
         val system = thread.javaClass.getMethod("getSystemContext").invoke(thread) as Context
         val info = system.packageManager.getPackageArchiveInfo(apk, 0)!!.applicationInfo!!

@@ -7,14 +7,14 @@ plugins {
 
 android {
     namespace = "fr.julienweb.horloge"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "fr.julienweb.horloge"
         minSdk = 31 // trotteuse d'AnalogClock (hand_second) : Android 12
-        targetSdk = 35
-        versionCode = 5
-        versionName = "3.1"
+        targetSdk = 36 // Google Play : API 36 exigée des nouvelles applis et des mises à jour depuis le 31/08/2026
+        versionCode = 6
+        versionName = "3.2"
     }
 
     // Clé release hors git : signing/keystore.properties (storeFile, storePassword, keyAlias, keyPassword).

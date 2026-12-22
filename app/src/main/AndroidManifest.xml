@@ -5,6 +5,11 @@
         android:name="android.software.live_wallpaper"
         android:required="false" />
 
+    <!-- Fonds d'origine rangés dans un APK du fabricant (settings/PhoneWallpapers) : lus, jamais copiés dans l'appli. -->
+    <queries>
+        <package android:name="com.samsung.android.wallpaper.res" />
+    </queries>
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -58,6 +63,19 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/clock3d_widget_info" />
+        </receiver>
+
+        <!-- Widget invisible à poser sur la montre du fond animé : ouvre le menu du widget Horloge 3D. -->
+        <receiver
+            android:name=".widget3d.MenuZoneWidgetProvider"
+            android:exported="false"
+            android:label="@string/menu_zone_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/menu_zone_widget_info" />
         </receiver>
 
         <service

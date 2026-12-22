@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Aperçu du widget invisible : un rond en pointillés et le réveil du menu « Alarmes ». -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:width="120dp"
+        android:height="120dp"
+        android:gravity="center">
+        <shape android:shape="oval">
+            <solid android:color="#33000000" />
+            <stroke
+                android:width="2dp"
+                android:color="#E6FFFFFF"
+                android:dashGap="5dp"
+                android:dashWidth="9dp" />
+        </shape>
+    </item>
+    <item
+        android:width="48dp"
+        android:height="48dp"
+        android:drawable="@drawable/ic_alarm"
+        android:gravity="center" />
+</layer-list>

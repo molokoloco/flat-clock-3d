@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Surface du widget invisible : noir à 1/255 d'opacité, rien à l'œil. Le lanceur HyperOS (Flutter) prend un cadre
+     sans enfant ni image pour un arbre vide : il remet alors initialLayout, sans le toucher qui ouvre le menu, et un
+     toucher lance l'appli (vu le 22/12/2026). Une image, même presque transparente, garde le toucher. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#01000000" />
+</shape>

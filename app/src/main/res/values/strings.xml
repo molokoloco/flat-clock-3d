@@ -4,6 +4,11 @@
     <string name="widget_label">Horloge de précision</string>
     <string name="widget_description">Cadran analogique avec trotteuse</string>
     <string name="widget3d_label">Horloge 3D</string>
+    <string name="menu_zone_label">Widget invisible</string>
+    <string name="menu_zone_description">Transparent, à poser sur la montre du fond animé : un toucher ouvre Alarmes et Réglages</string>
+    <string name="menu_zone_action">Ouvrir le menu : alarmes, réglages de la montre</string>
+    <string name="menu_zone_note">Widget invisible : transparent, à poser sur la montre du fond animé, à l\'accueil. Un toucher ouvre le même menu que le widget Horloge 3D : Alarmes, Réglages de la montre. Le lanceur le met à la première place libre, parfois sur un autre écran : rien n\'y paraît, appui long à cet endroit pour le glisser sur la montre et l\'agrandir.</string>
+    <string name="add_menu_zone">Ajouter le widget invisible</string>
     <string name="widget3d_description">L\'écusson de flatClock3d, avec trotteuse, sur le fond d\'accueil</string>
     <string name="add_widget">Ajouter l\'Horloge de précision</string>
     <string name="add_widget3d">Ajouter le widget</string>
@@ -13,6 +18,8 @@
     <string name="wallpaper_description">flatClock3d (2013) en fond d\'écran animé : l\'écusson flotte selon l\'inclinaison du téléphone et projette son ombre sur votre photo.</string>
     <string name="pick_photo">Choisir une image</string>
     <string name="clear_photo">Fond rayé de 2013</string>
+    <string name="phone_walls_note">Fonds du téléphone : touchez-en un pour le prendre comme image.</string>
+    <string name="phone_wall_item">Fond du téléphone %1$d</string>
     <string name="photo_failed">Impossible de lire cette photo</string>
     <string name="set_wallpaper">Définir comme fond d\'écran</string>
     <string name="section_wallpaper">Fond animé</string>
@@ -98,6 +105,9 @@
     <string name="menu_settings">Réglages de la montre</string>
     <string name="menu_no_clock">Aucune appli Horloge ne répond sur ce téléphone.</string>
 
-    <string name="section_other">Autre widget</string>
+    <string name="section_other">Autres widgets</string>
+    <string name="privacy"><u>Règles de confidentialité</u> : aucune donnée collectée</string>
+    <string name="privacy_url" translatable="false">https://julienweb.fr/demo/horloge-3d-android-d1b7sd/confidentialite/</string>
+    <string name="no_browser">Aucun navigateur pour ouvrir la page.</string>
     <string name="other_note">Horloge de précision : un cadran noir ou blanc, sobre, que ces réglages ne changent pas.</string>
 </resources>

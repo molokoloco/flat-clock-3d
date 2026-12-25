@@ -6,4 +6,6 @@
     <!-- Case d'un modèle : assez large pour « Classique » en 13 sp, assez étroite pour couper la cinquième. -->
     <dimen name="preset_tile">76dp</dimen>
     <dimen name="gutter">16dp</dimen>
+    <!-- Icône d'une appli Horloge, dans le choix des alarmes. -->
+    <dimen name="app_icon">32dp</dimen>
 </resources>

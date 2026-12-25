@@ -1,12 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!--
-      Couleurs de la montre, de l'icône et du widget (clock_*, ic_launcher_*, widget_*) : on n'y touche pas, l'icône de
-      la fiche Play en dépend.
+      Couleurs de l'icône (ic_launcher_*) : on n'y touche pas, l'icône de la fiche Play en dépend.
     -->
-    <color name="ground">#F4F5F7</color>
     <color name="ink">#17181C</color>
-    <color name="minor">#8A8F9B</color>
     <color name="accent">#2456C7</color>
     <color name="icon_ground">#0C282E</color>
 

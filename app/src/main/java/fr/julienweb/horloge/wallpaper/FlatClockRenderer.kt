@@ -525,6 +525,118 @@ class FlatClockRenderer(private val context: Context) {
         return bmp
     }
 
+    // ------------------------------------------------------------------ couches de la vidéo
+
+    /** Une couche de la vue éclatée : son image et ce que le montage doit savoir d'elle (`couches.json`). */
+    class Couche(val id: String, val image: Bitmap, val infos: Map<String, Any>)
+
+    /**
+     * La montre à plat (rx = ry = 0) en couches séparées, pour une vue éclatée en vidéo, appelée
+     * par CouchesMain (build debug). Toile carrée de [side] px, axe des
+     * aiguilles au centre, [pxPerCss] px par px CSS. Couches dans l'ordre de dessin, celles du verre seulement si le
+     * modèle en a : ombre, cadran sans aiguilles, les trois aiguilles pointées sur midi (le montage les fait tourner),
+     * reflet, brillance, trait, relief du verre. La tranche n'a pas d'image : à plat, aucune de ses facettes ne regarde
+     * l'observateur ([drawBody]) ; sa couleur et sa géométrie sont dans [trancheInfos].
+     */
+    fun renderLayers(now: Long, side: Int, pxPerCss: Double): List<Couche> {
+        width = side; height = side; k = pxPerCss
+        originX = side / 2.0 - HALF * k
+        originY = originX
+        rebuildBitmaps()
+        ensureFace(now)
+        val n = face!!.width
+        fun layer(draw: (Canvas) -> Unit) = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888).also { draw(Canvas(it)) }
+        // Sur le cadran : peint dans un bitmap à sa définition, puis posé comme drawBody pose le cadran.
+        fun onDial(draw: (Canvas) -> Unit) = layer { c ->
+            val bmp = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
+            draw(Canvas(bmp))
+            planeTo(rotator(0.0, 0.0), 0.0, 0.0, SIZE, SIZE, n.toFloat(), n.toFloat())
+            c.drawBitmap(bmp, homography, bitmapPaint)
+            bmp.recycle()
+        }
+        // Sur le verre (translateZ(1px)), dans le repère de drawReflet.
+        fun onGlass(draw: (Canvas) -> Unit) = layer { c ->
+            planeTo(M4.mul(rotator(0.0, 0.0), M4.t(0.0, 0.0, 1.0)), 0.0, 0.0, SIZE, SIZE, SIZE.toFloat(), SIZE.toFloat())
+            c.concat(homography)
+            draw(c)
+        }
+        val p = palette
+        val cap = if (p.plain) CAP else 0f
+        val disc = { r: Number -> mapOf("masque" to "disque de rayon $r px CSS centré sur l'axe") }
+        val hours = Couche(
+            "aiguille-heures", onDial { drawHand(it, HOUR_W, HOUR_TOP, 0f, p.hand, 0f) },
+            mapOf("z_css" to 0, "rotation" to "heures", "angle" to "heures × 30 + minutes / 2 (degrés, sens horaire)"),
+        )
+        val minutes = Couche(
+            "aiguille-minutes", onDial { drawHand(it, MINUTE_W, MINUTE_TOP, 0f, p.hand, cap) },
+            mapOf("z_css" to 0, "rotation" to "minutes", "angle" to "minutes × 6, saute à chaque minute"),
+        )
+        val seconds = if (style.second == SecondHand.NONE) null else Couche(
+            "trotteuse", onDial { drawSecond(it, 0f) },
+            mapOf("z_css" to 0, "rotation" to "secondes", "saut" to true, "angle" to "secondes × 6, saute à chaque seconde"),
+        )
+        // Comme ensureFace : trotteuse translucide de 2013 sous les autres, heures au-dessus des minutes ; sinon
+        // heures, minutes, trotteuse.
+        val hands = if (!p.plain && !p.red) listOfNotNull(seconds, minutes, hours) else listOfNotNull(hours, minutes, seconds)
+        val glass = mutableListOf<Couche>()
+        if (style.glass > 0) glass += Couche(
+            "reflet",
+            onGlass {
+                refletShift.reset()
+                refletPaint.shader.setLocalMatrix(refletShift)
+                it.drawCircle(HALF.toFloat(), HALF.toFloat(), HALF.toFloat(), refletPaint)
+            },
+            mapOf(
+                "z_css" to 1, "force_pct" to style.glass,
+                "parallaxe" to "le dégradé glisse dans le disque : dx = -5 × ry, dy = -1 × rx (px CSS)",
+            ) + disc(130),
+        )
+        if (style.shine > 0) glass += Couche(
+            "brillance", onGlass { drawShine(it, 0.0, 0.0) },
+            mapOf(
+                "z_css" to 1, "force_pct" to style.shine, "taille_point_pct" to style.shineSize,
+                "parallaxe" to "dx = -$SHINE_PARALLAX × ry, dy = -$SHINE_PARALLAX × rx (px CSS)",
+                "parallaxe_css_par_deg" to mapOf("x" to -SHINE_PARALLAX, "y" to -SHINE_PARALLAX),
+            ) + disc(SHINE_R.roundToInt()),
+        )
+        if (style.streak > 0) glass += Couche(
+            "trait", onGlass { streakSweep = 1f; drawStreak(it, 0.0) },
+            mapOf(
+                "z_css" to 1, "force_pct" to style.streak,
+                "parallaxe" to "dx = -$STREAK_PARALLAX × ry, rien en rx (px CSS)",
+                "parallaxe_css_par_deg" to mapOf("x" to 0, "y" to -STREAK_PARALLAX),
+                "passage" to "à l'allumage de l'écran : arrive de la gauche (dx = ${"%.1f".format(Locale.ROOT, sweepFrom - STREAK_X)} px CSS) " +
+                    "jusqu'à sa place en $SWEEP_MS ms, cubic-bezier(.2, .7, .2, 1)",
+            ) + disc(STREAK_R.roundToInt()),
+        )
+        if (style.glass > 0) glass += Couche(
+            "relief",
+            onGlass { it.scale(1f / fs, 1f / fs); it.drawBitmap(refletRim!!, 0f, 0f, bitmapPaint) },
+            mapOf("z_css" to 1, "note" to "ombres blanches intérieures du #reflet de 2013, dessinées en dernier"),
+        )
+        return listOf(
+            Couche(
+                "ombre", layer { drawBody(it, 0.0, 0.0, null) },
+                mapOf(
+                    "z_css" to -400,
+                    "note" to "image = l'ombre telle que dessinée à plat, perspective comprise. Dans le code : disque " +
+                        "noir 15 %, flou 5 px CSS, translate3d(65, 65, -400) scale(1,6) sous la perspective",
+                    "parallaxe" to "avant perspective : dx = -$SHADOW_PARALLAX × ry, dy = +$SHADOW_PARALLAX × rx (px CSS à z = -400)",
+                ),
+            ),
+            Couche("cadran", onDial { it.drawBitmap(faceBase!!, 0f, 0f, null) }, mapOf("z_css" to 0)),
+        ) + hands + glass
+    }
+
+    /** La tranche, sans image (voir [renderLayers]) : de quoi la refaire en 3D. */
+    fun trancheInfos(): Map<String, Any> = mapOf(
+        "couleur" to String.format(Locale.ROOT, "#%06X", palette.side and 0xFFFFFF),
+        "rayon_css" to HALF,
+        "z_css_de" to -9, "z_css_a" to 1,
+        "facettes" to 50, "largeur_facette_css" to 17,
+        "note" to "anneau de 50 facettes de 17 × 10 px CSS, translateZ(-4) : visible seulement quand la montre penche",
+    )
+
     /** Boîte en [side] px de large ([square] : celle des calques du widget), et l'horloge placée dedans. */
     private fun boxBitmap(side: Int, square: Boolean = false): Bitmap {
         // L'ombre resserrée doit tenir dans la boîte (2,5 sigma sous le disque).

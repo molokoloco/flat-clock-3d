@@ -50,14 +50,14 @@
         android:layout_marginHorizontal="@dimen/gutter"
         android:layout_marginTop="8dp"
         android:layout_marginBottom="4dp"
-        android:layout_weight="38"
+        android:layout_weight="30"
         android:contentDescription="@string/preview_desc" />
 
     <ScrollView
         android:id="@+id/panel"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="62"
+        android:layout_weight="70"
         android:fadingEdgeLength="20dp"
         android:requiresFadingEdge="vertical">
 
@@ -67,6 +67,39 @@
             android:orientation="vertical"
             android:paddingHorizontal="@dimen/gutter"
             android:paddingBottom="28dp">
+
+            <!-- Fond animé ou widget, et le raccourci vers les alarmes. -->
+            <TextView
+                style="@style/Note"
+                android:layout_marginTop="8dp"
+                android:text="@string/intro_note" />
+
+            <!-- Montre réglée : le fond animé, ou un widget de modèle posé. Remplie par MainActivity.showTargets. -->
+            <LinearLayout
+                android:id="@+id/target_group"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingBottom="8dp"
+                android:visibility="gone">
+
+                <TextView
+                    style="@style/Section"
+                    android:layout_marginTop="12dp"
+                    android:text="@string/section_target" />
+
+                <HorizontalScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:scrollbars="none">
+
+                    <RadioGroup
+                        android:id="@+id/targets"
+                        style="@style/Segment"
+                        android:layout_width="wrap_content"
+                        android:contentDescription="@string/section_target" />
+                </HorizontalScrollView>
+            </LinearLayout>
 
             <TextView
                 android:layout_marginTop="12dp"
@@ -110,6 +143,7 @@
                 android:text="@string/section_watch" />
 
             <TextView
+                android:id="@+id/watch_note"
                 style="@style/Note"
                 android:text="@string/watch_note" />
 
@@ -381,8 +415,14 @@
                 android:id="@+id/streak_bar"
                 style="@style/Slider" />
 
+            <!-- Fond animé seul : caché quand on règle la montre d'un widget. -->
+            <LinearLayout
+                android:id="@+id/wallpaper_group"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
             <TextView
-                android:id="@+id/section_wallpaper"
                 style="@style/Section"
                 android:text="@string/section_wallpaper" />
 
@@ -585,26 +625,75 @@
             <TextView
                 style="@style/Note"
                 android:text="@string/motion_note" />
+            </LinearLayout>
 
+            <!-- Mes montres : enregistrées, elles passent en tête de la rangée des modèles. -->
             <TextView
                 style="@style/Section"
-                android:text="@string/section_other" />
+                android:text="@string/section_mine" />
 
             <TextView
                 style="@style/Note"
-                android:text="@string/other_note" />
+                android:text="@string/mine_note" />
 
             <Button
-                android:id="@+id/add_widget"
+                android:id="@+id/save_watch"
                 style="@style/ActionButton.Secondary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:text="@string/add_widget" />
+                android:text="@string/save_watch" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/export_watches"
+                    style="@style/ActionButton.Secondary"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="@string/export_watches" />
+
+                <Button
+                    android:id="@+id/import_watches"
+                    style="@style/ActionButton.Secondary"
+                    android:layout_width="0dp"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:text="@string/import_watches" />
+            </LinearLayout>
+
+            <!-- Seulement si le téléphone a plusieurs applis Horloge (MainActivity.showClocks). -->
+            <LinearLayout
+                android:id="@+id/alarm_group"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    style="@style/Section"
+                    android:text="@string/section_alarms" />
+
+                <TextView
+                    style="@style/Note"
+                    android:text="@string/alarms_note" />
+
+                <RadioGroup
+                    android:id="@+id/alarm_app"
+                    style="@style/Segment"
+                    android:contentDescription="@string/alarm_app" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/Section"
+                android:text="@string/menu_zone_label" />
 
             <TextView
                 style="@style/Note"
-                android:layout_marginTop="16dp"
                 android:text="@string/menu_zone_note" />
 
             <Button
@@ -659,6 +748,7 @@
         android:background="@color/ui_line" />
 
     <LinearLayout
+        android:id="@+id/actions"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:baselineAligned="false"

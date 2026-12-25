@@ -16,8 +16,10 @@ import android.service.wallpaper.WallpaperService
 import android.util.Log
 import android.view.Choreographer
 import android.view.SurfaceHolder
+import fr.julienweb.horloge.BuildConfig
 import fr.julienweb.horloge.ClockPrefs
 import fr.julienweb.horloge.ClockStyle
+import fr.julienweb.horloge.Preset
 import fr.julienweb.horloge.Screen
 import fr.julienweb.horloge.Spot
 
@@ -37,11 +39,33 @@ class FlatClockWallpaperService : WallpaperService() {
     override fun onCreateEngine(): Engine = ClockEngine()
 
     companion object {
-        /** Recette (APK de débogage) : adb shell am broadcast -a fr.julienweb.horloge.DEBUG_TILT --ef rx 15 --ef ry -15 */
+        /**
+         * Recette (APK de débogage) : adb shell am broadcast -a fr.julienweb.horloge.DEBUG_TILT --ef rx 15 --ef ry -15
+         * (pose imposée ; `--ez off true` la rend au capteur). Décor de tournage : `--es plateau julien:80:50:50`
+         * (modèle tel qu'à l'installation, taille, x, y ; rayures de 2013), `julien:80:50:50:65:25:20` (place du
+         * verrouillage, puis celle de l'accueil), `--es plateau off` : retour aux réglages. Écran imposé :
+         * `--es ecran verrouillage|accueil` (rejoint comme au déverrouillage), `allume` (passage du trait), `off`.
+         */
         const val ACTION_DEBUG_TILT = "fr.julienweb.horloge.DEBUG_TILT"
         private const val TAG = "FlatClock"
         /** Durée du glissement d'une place à l'autre (fond commun aux deux écrans). */
         private const val GLIDE_MS = 450L
+
+        /**
+         * Décor de tournage (build debug, pour filmer la montre) : modèle, place et rayures imposés sans rien écrire
+         * dans les réglages ; nul = les réglages. Commun aux moteurs, y compris ceux créés ensuite (un aperçu rouvert) ;
+         * perdu avec le processus. Lu et écrit sur le fil principal seulement.
+         */
+        private var plateau: Plateau? = null
+
+        /** Écran imposé par la recette (build debug) : l'aperçu joue le verrouillage puis le déverrouillage. */
+        private var forced: Screen? = null
+    }
+
+    /** Le décor de tournage : un modèle, sa place sur le verrouillage et sur l'accueil (la même s'il n'en a qu'une). */
+    private data class Plateau(val preset: Preset, val lock: Spot, val home: Spot) {
+        fun spot(s: Screen) = if (s == Screen.HOME) home else lock
+        override fun toString() = "${preset.id} verrouillage $lock accueil $home"
     }
 
     inner class ClockEngine : Engine(), Choreographer.FrameCallback,
@@ -121,6 +145,7 @@ class FlatClockWallpaperService : WallpaperService() {
 
         override fun onVisibilityChanged(v: Boolean) {
             visible = v
+            if (BuildConfig.DEBUG) Log.i(TAG, "visible=$v écran=${screenNow().id} at ${SystemClock.uptimeMillis()}")
             if (v) {
                 // Rendu visible : la montre est déjà à la place de cet écran, sans glisser.
                 prefsDirty = true
@@ -160,20 +185,26 @@ class FlatClockWallpaperService : WallpaperService() {
         private fun applyPrefs() {
             if (!prefsDirty) return
             prefsDirty = false
-            renderer.style = ClockStyle.load(prefs)
-            tilt.force = prefs.getInt(ClockPrefs.KEY_MOTION, ClockPrefs.DEFAULT_MOTION) / 100.0
+            val decor = plateau
+            renderer.style = decor?.preset?.style ?: ClockStyle.load(prefs)
+            tilt.force = (decor?.preset?.motion ?: prefs.getInt(ClockPrefs.KEY_MOTION, ClockPrefs.DEFAULT_MOTION)) / 100.0
             if (photoDirty) {
                 photoDirty = false
                 renderer.forgetPhotos()
             }
             val s = screenNow()
             screen = s
-            renderer.setPhoto(s.photo(this@FlatClockWallpaperService, prefs))
-            spot = Spot.load(prefs, s)
+            renderer.setPhoto(photoOf(s))
+            spot = spotOf(s)
             glide = null
             renderer.photoMix = 1f
             place(spot.size / 100f, spot.x / 100f, spot.y / 100f, sharp = true)
         }
+
+        /** Image de l'écran [s] : la sienne, celle de l'accueil, ou les rayures (aucune photo) pendant un tournage. */
+        private fun photoOf(s: Screen) = if (plateau != null) null else s.photo(this@FlatClockWallpaperService, prefs)
+
+        private fun spotOf(s: Screen) = plateau?.spot(s) ?: Spot.load(prefs, s)
 
         // ------------------------------------------------------------ écran
 
@@ -182,6 +213,7 @@ class FlatClockWallpaperService : WallpaperService() {
          * (ou l'aperçu) suit le verrouillage.
          */
         private fun screenNow(): Screen {
+            forced?.let { return it }
             val which = if (Build.VERSION.SDK_INT >= 34) wallpaperFlags else 0
             return when (which) {
                 WallpaperManager.FLAG_LOCK -> Screen.LOCK
@@ -199,8 +231,8 @@ class FlatClockWallpaperService : WallpaperService() {
             val s = screenNow()
             if (s == screen) return
             screen = s
-            val fade = renderer.setPhoto(s.photo(this@FlatClockWallpaperService, prefs), fade = true)
-            val to = Spot.load(prefs, s)
+            val fade = renderer.setPhoto(photoOf(s), fade = true)
+            val to = spotOf(s)
             if (to == spot && !fade) return
             glide = floatArrayOf(renderer.sizeFraction, renderer.horizontalFraction, renderer.verticalFraction)
             glideStart = SystemClock.uptimeMillis()
@@ -237,6 +269,7 @@ class FlatClockWallpaperService : WallpaperService() {
             sweepDue = false
             if (renderer.style.streak == 0) return
             sweepStart = SystemClock.uptimeMillis()
+            if (BuildConfig.DEBUG) Log.i(TAG, "trait at $sweepStart")
             renderer.streakSweep = 0f
             requestFrame()
         }
@@ -254,6 +287,7 @@ class FlatClockWallpaperService : WallpaperService() {
         private fun registerScreen() {
             val r = object : BroadcastReceiver() {
                 override fun onReceive(c: Context, i: Intent) {
+                    if (BuildConfig.DEBUG) Log.i(TAG, "${i.action} visible=$visible at ${SystemClock.uptimeMillis()}")
                     if (i.action == Intent.ACTION_SCREEN_ON) {
                         sweepDue = true
                         startSweep()
@@ -305,6 +339,8 @@ class FlatClockWallpaperService : WallpaperService() {
         private fun registerDebug() {
             val r = object : BroadcastReceiver() {
                 override fun onReceive(c: Context, i: Intent) {
+                    i.getStringExtra("plateau")?.let { decor(it); return }
+                    i.getStringExtra("ecran")?.let { forceScreen(it); return }
                     tilt.pose = if (i.getBooleanExtra("off", false)) null
                         else i.getFloatExtra("rx", 0f).toDouble() to i.getFloatExtra("ry", 0f).toDouble()
                     Log.i(TAG, "debug tilt=${tilt.pose} at ${SystemClock.uptimeMillis()}")
@@ -313,6 +349,32 @@ class FlatClockWallpaperService : WallpaperService() {
             }
             registerReceiver(r, IntentFilter(ACTION_DEBUG_TILT), Context.RECEIVER_EXPORTED)
             debugReceiver = r
+        }
+
+        /** `verrouillage`, `accueil` : écran imposé, rejoint en glissant ; `allume` : l'écran s'allume ; `off`. */
+        private fun forceScreen(arg: String) {
+            if (arg == "allume") sweepDue = true else forced = Screen.entries.firstOrNull { it.id == arg }
+            Log.i(TAG, "debug écran=$arg imposé=${forced?.id} at ${SystemClock.uptimeMillis()}")
+            startSweep()
+            followScreen()
+        }
+
+        /**
+         * `julien:80:50:50` (modèle, taille, x, y ; 80, 50, 50 par défaut), suivi au besoin de la place de l'accueil
+         * (`:65:25:20`), ou `off`. Modèle inconnu : rien ne change.
+         */
+        private fun decor(arg: String) {
+            val p = arg.split(":")
+            if (p[0] == "off") plateau = null else {
+                val preset = Preset.entries.firstOrNull { it.id == p[0] }
+                if (preset == null) { Log.w(TAG, "plateau inconnu : $arg"); return }
+                fun n(k: Int, d: Int) = p.getOrNull(k)?.toIntOrNull() ?: d
+                val lock = Spot(n(1, 80), n(2, 50), n(3, 50))
+                plateau = Plateau(preset, lock, if (p.size > 4) Spot(n(4, lock.size), n(5, lock.x), n(6, lock.y)) else lock)
+            }
+            Log.i(TAG, "plateau=$plateau")
+            prefsDirty = true
+            requestFrame()
         }
     }
 }

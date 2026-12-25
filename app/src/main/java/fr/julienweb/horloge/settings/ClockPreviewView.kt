@@ -75,6 +75,9 @@ class ClockPreviewView(context: Context, attrs: AttributeSet?) : View(context, a
     var posY = ClockPrefs.DEFAULT_POS
         set(value) { if (value != field) { field = value; layoutDirty = true; invalidate() } }
 
+    /** Faux pour la montre d'un widget : sa place se règle sur l'accueil, pas ici. */
+    var movable = true
+
     /** La montre a été déplacée du doigt. */
     var onMoved: (x: Int, y: Int) -> Unit = { _, _ -> }
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
@@ -157,10 +160,10 @@ class ClockPreviewView(context: Context, attrs: AttributeSet?) : View(context, a
                 downX = e.x; downY = e.y
                 fromX = posX; fromY = posY
                 dragging = false
-                showScreen(true)
+                if (movable) showScreen(true)
             }
             MotionEvent.ACTION_MOVE -> {
-                if (!dragging && hypot(e.x - downX, e.y - downY) < slop) return true
+                if (!movable || !dragging && hypot(e.x - downX, e.y - downY) < slop) return true
                 dragging = true
                 // Un pixel du doigt vaut un pixel de l'écran réduit.
                 val whole = height / screen.height().toFloat()
@@ -168,7 +171,7 @@ class ClockPreviewView(context: Context, attrs: AttributeSet?) : View(context, a
                 posY = (fromY + 100 * (e.y - downY) / (screen.height() * whole)).roundToInt().coerceIn(RANGE)
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                showScreen(false)
+                if (movable) showScreen(false)
                 if (dragging) onMoved(posX, posY) else if (e.actionMasked == MotionEvent.ACTION_UP) performClick()
                 dragging = false
             }

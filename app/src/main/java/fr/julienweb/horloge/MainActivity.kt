@@ -1,6 +1,7 @@
 package fr.julienweb.horloge
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
@@ -14,16 +15,24 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
+import android.text.Editable
+import android.text.InputFilter
+import android.text.InputType
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.TextPaint
+import android.text.TextUtils
+import android.text.TextWatcher
 import android.text.style.ForegroundColorSpan
 import android.text.style.UnderlineSpan
 import android.util.TypedValue
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
+import android.view.WindowManager
 import android.widget.Button
+import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -36,23 +45,30 @@ import android.widget.TextView
 import android.widget.Toast
 import fr.julienweb.horloge.settings.ClockFontSpan
 import fr.julienweb.horloge.settings.ClockPreviewView
+import fr.julienweb.horloge.settings.MyWatches
 import fr.julienweb.horloge.settings.PhoneWallpapers
+import fr.julienweb.horloge.settings.SavedWatch
 import fr.julienweb.horloge.settings.SwatchDrawable
 import fr.julienweb.horloge.wallpaper.FlatClockRenderer
 import fr.julienweb.horloge.wallpaper.WallpaperPicker
 import fr.julienweb.horloge.widget3d.Clock3dWidgetProvider
 import fr.julienweb.horloge.widget3d.MenuZoneWidgetProvider
+import fr.julienweb.horloge.widget3d.PhoneClock
+import fr.julienweb.horloge.widget3d.PlacedWidgets
 import java.util.Calendar
 import java.util.concurrent.Executors
 import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
- * Les réglages, et tout ce que fait l'appli : la montre en direct en haut, les 5 modèles, les 10 réglages de la montre
- * (fond animé et widget), les 4 du fond animé, et en bas les deux boutons qui posent le fond et le widget.
+ * Les réglages, et tout ce que fait l'appli : la montre en direct en haut, les 6 modèles, les 10 réglages de la montre,
+ * les 4 du fond animé, et en bas les deux boutons qui posent le fond et le widget.
  *
- * Ouverte par l'icône, par le menu du widget « Horloge 3D », par la roue dentée de l'aperçu système du fond animé
- * et par les raccourcis de l'icône (xml/shortcuts.xml, actions ACTION_*).
+ * Dès qu'un widget de modèle est posé, une rangée « Montre à régler » choisit laquelle : celle du fond animé, ou celle
+ * d'un widget ([PlacedWidgets]). Pour un widget, seuls les réglages de la montre restent à l'écran.
+ *
+ * Ouverte par l'icône, par le menu d'un widget ou son appui long (qui disent lequel), par la roue dentée de l'aperçu
+ * système du fond animé et par les raccourcis de l'icône (xml/shortcuts.xml, actions ACTION_*).
  *
  * Un réglage est enregistré dès qu'il est choisi, ou quand on lâche son curseur : le fond animé le lit à sa prochaine
  * image, le widget est redessiné une fois, une demi-seconde après le dernier changement.
@@ -64,6 +80,9 @@ class MainActivity : Activity() {
     private val ui by lazy { getSharedPreferences("reglages", MODE_PRIVATE) }
     /** Écran dont on règle la place et la taille ; l'aperçu le montre. */
     private var editing = Screen.LOCK
+    /** Montre réglée : celle du fond animé ([PlacedWidgets.MAIN]) ou le numéro d'un widget de modèle posé. */
+    private var target = PlacedWidgets.MAIN
+    private var placed = emptyList<Pair<Int, Preset>>()
     private val preview by lazy { findViewById<ClockPreviewView>(R.id.preview) }
     private val background = Executors.newSingleThreadExecutor()
     /** Vignettes des fonds du téléphone : à part, pour ne pas retarder le fond de l'aperçu. */
@@ -73,6 +92,11 @@ class MainActivity : Activity() {
     /** Couleur du cadran en teinte, saturation, luminosité : gardée à part, un gris n'a plus de teinte à relire. */
     private val hsv = FloatArray(3)
     private var otherOpen = false
+    /** « Mes montres », et la dernière choisie ou enregistrée (deux peuvent avoir les mêmes réglages). */
+    private var mine = emptyList<SavedWatch>()
+    private var picked: String? = null // "" : un modèle de l'appli
+    private val mineTiles = mutableListOf<RadioButton>()
+    private var dialog: AlertDialog? = null
 
     /** Remettent chaque contrôle en accord avec [style] et les préférences. */
     private val refreshers = mutableListOf<() -> Unit>()
@@ -83,22 +107,26 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        style = ClockStyle.load(prefs)
+        placed = PlacedWidgets.list(this)
+        target = savedInstanceState?.getInt(STATE_TARGET) ?: targetOf(intent) ?: PlacedWidgets.MAIN
+        style = loadTarget()
         editing = Screen.entries.firstOrNull { it.id == ui.getString("ecran", null) } ?: Screen.LOCK
         setContentView(R.layout.activity_main)
         fitSystemBars()
+        mine = MyWatches.load(this)
         bindPresets()
         bindDial()
         bindWatch()
         bindWallpaper()
         findViewById<Button>(R.id.set_wallpaper).setOnClickListener { WallpaperPicker.open(this) }
         findViewById<Button>(R.id.add_widget3d).setOnClickListener { requestPin(Clock3dWidgetProvider::class.java) }
-        findViewById<Button>(R.id.add_widget).setOnClickListener { requestPin(ClockWidgetProvider::class.java) }
         findViewById<Button>(R.id.add_menu_zone).setOnClickListener { requestPin(MenuZoneWidgetProvider::class.java) }
         bindAbout()
         bindHeader()
         fitWords(findViewById(R.id.panel))
+        bindMine() // après fitWords : un nom libre passe sur deux lignes au lieu de rapetisser
         otherOpen = isOtherDial()
+        answerLauncher(intent)
         if (savedInstanceState == null) handleShortcut(intent)
     }
 
@@ -178,6 +206,9 @@ class MainActivity : Activity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
+        targetOf(intent)?.let { setTarget(it) }
+        answerLauncher(intent)
         handleShortcut(intent)
     }
 
@@ -185,7 +216,9 @@ class MainActivity : Activity() {
         super.onResume()
         showSpot()
         preview.motion = prefs.getInt(ClockPrefs.KEY_MOTION, ClockPrefs.DEFAULT_MOTION)
-        show(ClockStyle.load(prefs))
+        showTargets()
+        showClocks()
+        show(loadTarget())
         loadPhoto()
         preview.start()
     }
@@ -202,7 +235,13 @@ class MainActivity : Activity() {
         super.onStop()
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(STATE_TARGET, target)
+    }
+
     override fun onDestroy() {
+        dialog?.dismiss()
         background.shutdown()
         thumbs.shutdownNow()
         super.onDestroy()
@@ -214,7 +253,7 @@ class MainActivity : Activity() {
             ACTION_WIDGET3D -> requestPin(Clock3dWidgetProvider::class.java)
             ACTION_PHOTO -> {
                 val scroll = findViewById<ScrollView>(R.id.panel)
-                scroll.post { scroll.scrollTo(0, findViewById<View>(R.id.section_wallpaper).top) }
+                scroll.post { scroll.scrollTo(0, findViewById<View>(R.id.wallpaper_group).top) }
             }
         }
     }
@@ -231,9 +270,125 @@ class MainActivity : Activity() {
     /** Choisit un réglage : montré, enregistré, et reporté sur le widget. */
     private fun choose(s: ClockStyle) {
         show(s)
-        s.save(prefs)
-        Clock3dWidgetProvider.refreshSoon(this)
+        if (target == PlacedWidgets.MAIN) s.save(prefs) else PlacedWidgets.save(this, target, s)
+        Clock3dWidgetProvider.refreshSoon(this, target)
     }
+
+    // ------------------------------------------------------------------ montre à régler
+
+    /**
+     * Montre demandée par qui ouvre l'écran : le menu d'un widget, l'appui long du lanceur (numéro en extra) ou de
+     * celui de Xiaomi (adresse `flatclock:`), un raccourci du fond animé ; null : garder celle en cours.
+     */
+    private fun targetOf(intent: Intent): Int? = when (intent.action) {
+        ACTION_WALLPAPER, ACTION_PHOTO, ACTION_WIDGET3D -> PlacedWidgets.MAIN
+        ACTION_WATCH, AppWidgetManager.ACTION_APPWIDGET_CONFIGURE, Intent.ACTION_VIEW -> {
+            val asked = intent.data?.takeIf { it.isHierarchical }?.getQueryParameter(PlacedWidgets.PARAM_ID)?.toIntOrNull()
+                ?: intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, PlacedWidgets.MAIN)
+            // Le widget invisible et celui d'origine n'ont pas leur montre : celle du fond animé.
+            asked.takeIf { id -> PlacedWidgets.list(this).any { it.first == id } } ?: PlacedWidgets.MAIN
+        }
+        else -> null
+    }
+
+    /** Ouverte par le lanceur pour régler un widget : sans ce résultat, il retirerait celui qu'on vient de poser. */
+    private fun answerLauncher(intent: Intent) {
+        if (intent.action != AppWidgetManager.ACTION_APPWIDGET_CONFIGURE) return
+        val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+        setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
+    }
+
+    private fun loadTarget(): ClockStyle {
+        val preset = placed.firstOrNull { it.first == target }?.second
+        return if (preset == null) ClockStyle.load(prefs) else PlacedWidgets.load(this, target, preset)
+    }
+
+    private fun setTarget(id: Int) {
+        pending.values.toList().forEach { it() }
+        pending.clear()
+        Clock3dWidgetProvider.flush()
+        target = id
+        showTargets()
+        show(loadTarget())
+        otherOpen = isOtherDial()
+        refreshers.forEach { it() }
+    }
+
+    /** Rangée « Montre à régler », cachée sans widget de modèle ; et ce qui ne concerne que le fond animé. */
+    private fun showTargets() {
+        placed = PlacedWidgets.list(this)
+        if (placed.none { it.first == target }) target = PlacedWidgets.MAIN
+        val main = target == PlacedWidgets.MAIN
+        fun visible(id: Int, yes: Boolean) { findViewById<View>(id).visibility = if (yes) View.VISIBLE else View.GONE }
+        visible(R.id.target_group, placed.isNotEmpty())
+        visible(R.id.wallpaper_group, main)
+        visible(R.id.actions, main)
+        preview.movable = main
+        findViewById<TextView>(R.id.watch_note).setText(if (main) R.string.watch_note else R.string.watch_note_widget)
+
+        val group = findViewById<RadioGroup>(R.id.targets)
+        group.removeAllViews()
+        val pad = (14 * resources.displayMetrics.density).roundToInt()
+        fun option(id: Int, text: String) {
+            val b = RadioButton(this, null, 0, R.style.Segment_Option)
+            b.id = View.generateViewId()
+            b.text = text
+            b.tag = "montre:$id"
+            b.setPadding(pad, b.paddingTop, pad, b.paddingBottom)
+            b.setOnClickListener { if (id != target) setTarget(id) }
+            group.addView(b, RadioGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            if (id == target) {
+                group.check(b.id)
+                val scroll = group.parent as HorizontalScrollView
+                scroll.post { if (b.right > scroll.width) scroll.scrollTo(b.right - scroll.width, 0) }
+            }
+        }
+        option(PlacedWidgets.MAIN, getString(R.string.target_main))
+        for ((preset, same) in placed.groupBy({ it.second }, { it.first })) same.forEachIndexed { i, id ->
+            val name = getString(R.string.target_widget, getString(preset.label))
+            option(id, if (same.size == 1) name else "$name ${i + 1}")
+        }
+    }
+
+    // ------------------------------------------------------------------ alarmes
+
+    /**
+     * Appli ouverte par un toucher sur un widget, au choix dès qu'il y a plusieurs Horloges. Le constructeur et Google appellent la leur « Horloge » : l'icône et la marque les
+     * distinguent.
+     */
+    private fun showClocks() {
+        MenuZoneWidgetProvider.refresh(this)
+        Clock3dWidgetProvider.refreshAlarms(this)
+        val clocks = PhoneClock.all(this)
+        findViewById<View>(R.id.alarm_group).visibility = if (clocks.size > 1) View.VISIBLE else View.GONE
+        val group = findViewById<RadioGroup>(R.id.alarm_app)
+        group.removeAllViews()
+        if (clocks.size < 2) return
+        val names = clocks.map { it.applicationInfo.loadLabel(packageManager).toString() }
+        val side = resources.getDimensionPixelSize(R.dimen.app_icon)
+        // Ordre fixe : la rangée ne bouge pas quand on choisit.
+        clocks.zip(names).sortedBy { it.first.packageName }.forEach { (clock, name) ->
+            val b = RadioButton(this, null, 0, R.style.Segment_Option)
+            b.id = View.generateViewId()
+            b.text = if (names.count { it == name } == 1) name else getString(R.string.alarm_app_of, name, maker(clock.packageName))
+            b.tag = "alarmes:${clock.packageName}"
+            val icon = clock.applicationInfo.loadIcon(packageManager).apply { setBounds(0, 0, side, side) }
+            b.setCompoundDrawables(null, icon, null, null)
+            b.compoundDrawablePadding = side / 5
+            b.setPadding(b.paddingLeft, side / 4, b.paddingRight, side / 4)
+            b.setOnClickListener {
+                prefs.edit().putString(ClockPrefs.KEY_ALARM_APP, clock.packageName).apply()
+                MenuZoneWidgetProvider.refresh(this)
+                Clock3dWidgetProvider.refreshAlarms(this)
+            }
+            group.addView(b, RadioGroup.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+            if (clock === clocks.first()) group.check(b.id)
+        }
+        fitWords(group)
+    }
+
+    private fun maker(pkg: String) =
+        if (pkg.startsWith("com.google.")) "Google" else Build.MANUFACTURER.replaceFirstChar(Char::uppercase)
 
     private fun setDial(color: Int) = style.copy(dial = color).readable()
 
@@ -249,39 +404,253 @@ class MainActivity : Activity() {
                 setText(preset.label)
                 tag = "modele:${preset.id}"
                 setOnClickListener {
-                    // Le mouvement 3D du modèle d'abord : le curseur le reprend au rafraîchissement de choose().
-                    prefs.edit().putInt(ClockPrefs.KEY_MOTION, preset.motion).apply()
-                    preview.motion = preset.motion
-                    choose(preset.style)
-                    otherOpen = false
-                    refreshers.forEach { it() }
+                    picked = ""
+                    chooseWatch(preset.style, preset.motion)
                 }
             }
         }
         refreshers += {
+            val own = activeMine()
             val active = style.preset
-            if (active == null) group.clearCheck() else group.check(tiles[active.ordinal].id)
-            hint.setText(if (active == null) R.string.preset_custom else R.string.preset_hint)
+            when {
+                own != null -> group.check(mineTiles[mine.indexOf(own)].id)
+                active != null -> group.check(tiles[active.ordinal].id)
+                else -> group.clearCheck()
+            }
+            hint.text = when {
+                own != null -> getString(R.string.preset_mine, own.name)
+                active != null -> getString(R.string.preset_hint)
+                else -> getString(R.string.preset_custom)
+            }
         }
         // La rangée défile : à l'ouverture, le modèle en cours est amené à l'écran s'il dépasse.
         val scroll = findViewById<HorizontalScrollView>(R.id.presets_scroll)
         scroll.post {
-            val tile = style.preset?.let { tiles[it.ordinal] } ?: return@post
+            val tile = activeMine()?.let { mineTiles[mine.indexOf(it)] } ?: style.preset?.let { tiles[it.ordinal] } ?: return@post
             if (tile.right > scroll.width) scroll.scrollTo(tile.right - scroll.width, 0)
         }
         // Vignettes dessinées par le vrai moteur, à 10 h 08 (pose des horlogers), hors du fil principal.
+        for ((i, preset) in Preset.entries.withIndex()) drawTile(tiles[i], preset.style)
+    }
+
+    private fun drawTile(tile: RadioButton, watch: ClockStyle) {
         val side = resources.getDimensionPixelSize(R.dimen.preset_thumb)
         val now = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, 10); set(Calendar.MINUTE, 8); set(Calendar.SECOND, 37)
         }.timeInMillis
-        for ((i, preset) in Preset.entries.withIndex()) background.execute {
-            val bmp = FlatClockRenderer(this).apply { style = preset.style }.renderStill(now, side)
+        background.execute {
+            val bmp = FlatClockRenderer(this).apply { style = watch }.renderStill(now, side)
+            runOnUiThread { tile.setCompoundDrawablesWithIntrinsicBounds(null, BitmapDrawable(resources, bmp), null, null) }
+        }
+    }
+
+    /** Modèle ou montre enregistrée touchés dans la rangée. */
+    private fun chooseWatch(s: ClockStyle, motion: Int) {
+        // Le mouvement 3D d'abord : le curseur le reprend au rafraîchissement de choose().
+        // Un widget est à plat : il laisse celui du fond animé tranquille.
+        if (target == PlacedWidgets.MAIN) {
+            prefs.edit().putInt(ClockPrefs.KEY_MOTION, motion).apply()
+            preview.motion = motion
+        }
+        choose(s)
+        otherOpen = false
+        refreshers.forEach { it() }
+    }
+
+    // ------------------------------------------------------------------ mes montres
+
+    /** Montre enregistrée à l'écran : de préférence la dernière touchée, si deux ont les mêmes réglages. */
+    private fun activeMine(): SavedWatch? {
+        val same = mine.filter { it.style == style }
+        if (picked == "" && style.preset != null) return null
+        return same.firstOrNull { it.name == picked } ?: same.firstOrNull()
+    }
+
+    private fun bindMine() {
+        findViewById<Button>(R.id.save_watch).setOnClickListener { askSave() }
+        findViewById<Button>(R.id.import_watches).setOnClickListener {
+            // Tous les fichiers : un .json reçu par message n'a souvent pas le bon type.
+            openPicker(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), REQ_IMPORT)
+        }
+        findViewById<Button>(R.id.export_watches).setOnClickListener {
+            openPicker(
+                Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json")
+                    .putExtra(Intent.EXTRA_TITLE, getString(R.string.export_file)),
+                REQ_EXPORT,
+            )
+        }
+        showMine()
+    }
+
+    /** Vignettes de « Mes montres », en tête de la rangée des modèles ; appui long : renommer, supprimer. */
+    private fun showMine() {
+        val group = findViewById<RadioGroup>(R.id.presets)
+        group.clearCheck()
+        mineTiles.forEach(group::removeView)
+        mineTiles.clear()
+        val width = resources.getDimensionPixelSize(R.dimen.preset_tile)
+        mine.forEachIndexed { i, watch ->
+            val b = RadioButton(this, null, 0, R.style.PresetTile)
+            b.id = View.generateViewId()
+            b.text = watch.name
+            b.maxLines = 2
+            b.ellipsize = TextUtils.TruncateAt.END
+            b.tag = "ma-montre:${i + 1}"
+            b.setOnClickListener {
+                picked = watch.name
+                chooseWatch(watch.style, watch.motion)
+            }
+            b.setOnLongClickListener { manage(watch); true }
+            mineTiles += b
+            group.addView(b, i, RadioGroup.LayoutParams(width, ViewGroup.LayoutParams.MATCH_PARENT))
+            drawTile(b, watch.style)
+        }
+        findViewById<View>(R.id.export_watches).isEnabled = mine.isNotEmpty()
+    }
+
+    private fun setMine(list: List<SavedWatch>) {
+        mine = list
+        MyWatches.save(this, list)
+        showMine()
+        refreshers.forEach { it() }
+    }
+
+    private fun askSave() {
+        val known = mine.firstOrNull { it.name == picked }
+        val start = known?.name ?: MyWatches.freeName(getString(R.string.my_watch), mine)
+        askName(R.string.save_watch, R.string.save, start, clash = R.string.replace) { name ->
+            val watch = SavedWatch(name, style, prefs.getInt(ClockPrefs.KEY_MOTION, ClockPrefs.DEFAULT_MOTION))
+            val at = mine.indexOfFirst { MyWatches.sameName(it.name, name) }
+            if (at < 0 && mine.size >= MyWatches.MAX) {
+                toast(getString(R.string.watches_full, MyWatches.MAX))
+                return@askName
+            }
+            picked = name
+            setMine(if (at < 0) mine + watch else mine.toMutableList().also { it[at] = watch })
+            toast(getString(R.string.watch_saved, name))
+        }
+    }
+
+    private fun manage(watch: SavedWatch) {
+        val items = arrayOf(getString(R.string.rename), getString(R.string.delete))
+        openDialog(AlertDialog.Builder(this).setTitle(watch.name).setItems(items) { _, which ->
+            if (which == 0) {
+                askName(R.string.rename, R.string.rename, watch.name, clash = 0, self = watch) { name ->
+                    if (picked == watch.name) picked = name
+                    setMine(mine.map { if (it == watch) it.copy(name = name) else it })
+                }
+            } else {
+                openDialog(
+                    AlertDialog.Builder(this).setTitle(getString(R.string.delete_ask, watch.name))
+                        .setMessage(R.string.delete_note)
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(R.string.delete) { _, _ -> setMine(mine - watch) }
+                )
+            }
+        })
+    }
+
+    /**
+     * Demande un nom. Déjà pris par une autre montre que [self] : le bouton devient [clash] (« Remplacer »), ou s'éteint
+     * si [clash] vaut 0.
+     */
+    private fun askName(title: Int, action: Int, start: String, clash: Int, self: SavedWatch? = null, done: (String) -> Unit) {
+        val field = EditText(this).apply {
+            setText(start)
+            setSelectAllOnFocus(true)
+            isSingleLine = true
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            filters = arrayOf(InputFilter.LengthFilter(MyWatches.NAME_MAX))
+            contentDescription = getString(R.string.watch_name)
+        }
+        val pad = (20 * resources.displayMetrics.density).roundToInt()
+        val box = FrameLayout(this).apply {
+            setPadding(pad, pad / 2, pad, 0)
+            addView(field)
+        }
+        val d = openDialog(
+            AlertDialog.Builder(this).setTitle(title).setView(box)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(action) { _, _ -> done(MyWatches.clean(field.text.toString())) }
+        )
+        val ok = d.getButton(AlertDialog.BUTTON_POSITIVE)
+        fun check() {
+            val name = MyWatches.clean(field.text.toString())
+            val taken = mine.any { it != self && MyWatches.sameName(it.name, name) }
+            ok.isEnabled = name.isNotEmpty() && !(taken && clash == 0)
+            ok.setText(if (taken && clash != 0) clash else action)
+        }
+        field.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence, a: Int, b: Int, c: Int) = Unit
+            override fun onTextChanged(s: CharSequence, a: Int, b: Int, c: Int) = Unit
+            override fun afterTextChanged(s: Editable) = check()
+        })
+        check()
+        field.requestFocus()
+        d.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
+    }
+
+    private fun openDialog(b: AlertDialog.Builder): AlertDialog = b.show().also { dialog = it }
+
+    private fun openPicker(intent: Intent, code: Int) {
+        try {
+            startActivityForResult(intent, code)
+        } catch (_: ActivityNotFoundException) {
+            toast(getString(R.string.no_files_app))
+        }
+    }
+
+    private fun exportWatches(uri: Uri) {
+        val list = mine
+        background.execute {
+            val ok = runCatching {
+                contentResolver.openOutputStream(uri, "wt")!!.use { it.write(MyWatches.encode(list).toByteArray()) }
+            }.isSuccess
             runOnUiThread {
-                val d = BitmapDrawable(resources, bmp)
-                tiles[i].setCompoundDrawablesWithIntrinsicBounds(null, d, null, null)
+                toast(if (ok) resources.getQuantityString(R.plurals.exported, list.size, list.size) else getString(R.string.export_failed))
             }
         }
     }
+
+    private fun importWatches(uri: Uri) = background.execute {
+        val read = runCatching {
+            val bytes = contentResolver.openInputStream(uri)!!.use { MyWatches.readCapped(it) }
+            MyWatches.decode(String(bytes))
+        }
+        runOnUiThread {
+            if (isDestroyed) return@runOnUiThread
+            val added = read.getOrNull()
+            if (added == null) {
+                toast(getString(if (read.exceptionOrNull() is MyWatches.NewerFormat) R.string.import_newer else R.string.import_failed))
+                return@runOnUiThread
+            }
+            val all = MyWatches.merge(mine, added)
+            val n = all.size - mine.size
+            if (n > 0) setMine(all)
+            // Une seule montre dans le fichier : c'est elle qu'on veut voir, même si on l'a déjà.
+            val only = added.singleOrNull()?.let { w -> mine.firstOrNull { it.style == w.style && it.motion == w.motion } }
+            // Jamais sur un widget : il ne change que si l'on touche la vignette.
+            val onScreen = only != null && target == PlacedWidgets.MAIN
+            if (only != null && onScreen) {
+                picked = only.name
+                chooseWatch(only.style, only.motion)
+            }
+            // La rangée des montres est en haut de la page, le bouton Importer tout en bas.
+            if (n > 0 || only != null) findViewById<ScrollView>(R.id.panel).smoothScrollTo(0, 0)
+            if (n > 0 || only != null) findViewById<HorizontalScrollView>(R.id.presets_scroll).let { scroll ->
+                scroll.post { scroll.smoothScrollTo(mineTiles.getOrNull(mine.indexOf(only))?.left ?: 0, 0) }
+            }
+            toast(when {
+                only != null && onScreen -> getString(if (n > 0) R.string.import_one else R.string.import_known, only.name)
+                only != null -> getString(R.string.import_widget, only.name)
+                n > 0 -> resources.getQuantityString(R.plurals.imported, n, n)
+                mine.size >= MyWatches.MAX -> getString(R.string.watches_full, MyWatches.MAX)
+                else -> getString(R.string.import_nothing)
+            })
+        }
+    }
+
+    private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
 
     // ------------------------------------------------------------------ montre
 
@@ -610,7 +979,13 @@ class MainActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         val uri = data?.data
-        if (requestCode != REQ_PHOTO || resultCode != RESULT_OK || uri == null) return
+        if (resultCode != RESULT_OK || uri == null) return
+        when (requestCode) {
+            REQ_IMPORT -> return importWatches(uri)
+            REQ_EXPORT -> return exportWatches(uri)
+            REQ_PHOTO -> Unit
+            else -> return
+        }
         val target = editing
         background.execute { savePhoto(uri, target) }
     }
@@ -717,6 +1092,9 @@ class MainActivity : Activity() {
 
     companion object {
         private const val REQ_PHOTO = 1
+        private const val REQ_IMPORT = 2
+        private const val REQ_EXPORT = 3
+        private const val STATE_TARGET = "montre"
         /** Dans les préférences de l'écran : fond du téléphone pris comme image (`PhoneWallpapers.Item.key`). */
         private const val KEY_PHONE_WALL = "fond_tel"
 
@@ -724,6 +1102,8 @@ class MainActivity : Activity() {
         private fun wallKey(s: Screen) = if (s == Screen.HOME) KEY_PHONE_WALL else "${KEY_PHONE_WALL}_${s.id}"
         const val ACTION_WALLPAPER = "fr.julienweb.horloge.action.WALLPAPER"
         const val ACTION_PHOTO = "fr.julienweb.horloge.action.PHOTO"
+        /** Réglages d'une montre, avec le numéro du widget en extra. */
+        const val ACTION_WATCH = "fr.julienweb.horloge.action.WATCH"
         const val ACTION_WIDGET3D = "fr.julienweb.horloge.action.WIDGET3D"
     }
 }

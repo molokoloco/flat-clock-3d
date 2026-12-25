@@ -1,16 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Flat Clock 3D</string>
-    <string name="widget_label">Horloge de précision</string>
-    <string name="widget_description">Cadran analogique avec trotteuse</string>
-    <string name="widget3d_label">Horloge 3D</string>
+    <string name="widget3d_label">Horloge 3D du fond animé</string>
+    <string name="widget_model_2013">Horloge 3D 2013</string>
+    <string name="widget_model_julien">Horloge 3D Julien</string>
+    <string name="widget_model_mono">Horloge 3D Noir et blanc</string>
+    <string name="widget_model_gare">Horloge 3D Gare</string>
+    <string name="widget_model_classique">Horloge 3D Classique</string>
+    <string name="widget_model_minimal">Horloge 3D Minimal</string>
+    <string name="widget_model_description">Un modèle de départ, à personnaliser dans ses réglages</string>
+    <string name="section_alarms">Alarmes</string>
+    <string name="alarms_note">Appli ouverte quand vous touchez un widget.</string>
+    <string name="alarm_app">Appli des alarmes</string>
+    <string name="alarm_app_of">%1$s (%2$s)</string>
     <string name="menu_zone_label">Widget invisible</string>
-    <string name="menu_zone_description">Transparent, à poser sur la montre du fond animé : un toucher ouvre Alarmes et Réglages</string>
-    <string name="menu_zone_action">Ouvrir le menu : alarmes, réglages de la montre</string>
-    <string name="menu_zone_note">Widget invisible : transparent, à poser sur la montre du fond animé, à l\'accueil. Un toucher ouvre le même menu que le widget Horloge 3D : l\'alarme native de votre téléphone, puis les réglages de la montre. Le lanceur le met à la première place libre, parfois sur un autre écran : rien n\'y paraît, appui long à cet endroit pour le glisser sur la montre et l\'agrandir.</string>
+    <string name="menu_zone_description">Transparent, à poser sur la montre du fond animé : un toucher ouvre vos alarmes</string>
+    <string name="menu_zone_action">Ouvrir les alarmes</string>
+    <string name="menu_zone_note">Transparent, à poser sur la montre du fond animé, sur l\'accueil.\n\nUn toucher ouvre vos alarmes. Un appui long ouvre le menu du widget : « Modifier » pour les réglages de la montre, ajuster la taille, retirer.\n\nLe lanceur le met à la première place libre, parfois sur un autre écran : rien n\'y paraît. Appui long à cet endroit pour le glisser sur la montre et l\'agrandir.</string>
     <string name="add_menu_zone">Ajouter le widget invisible</string>
-    <string name="widget3d_description">L\'écusson de flatClock3d, avec trotteuse, sur le fond d\'accueil</string>
-    <string name="add_widget">Ajouter l\'Horloge de précision</string>
+    <string name="widget3d_description">La même montre que votre fond animé</string>
     <string name="add_widget3d">Ajouter le widget</string>
     <string name="pin_unsupported">Ce lanceur n\'accepte pas l\'ajout direct : appui long sur l\'écran d\'accueil, Widgets, Flat Clock 3D.</string>
 
@@ -31,9 +39,46 @@
     <string name="shortcut_widget3d_long">Ajouter le widget Horloge 3D</string>
 
     <string name="preview_desc">Aperçu de la montre sur votre fond</string>
+    <string name="intro_note">Le fond animé est en 3D et suit les mouvements du téléphone, mais il ne réagit pas au toucher. Le widget est fixe, et un toucher ouvre vos alarmes.\n\nPour avoir les deux : choisissez le fond animé, puis posez le widget invisible par-dessus la montre, sur l\'accueil. Le bouton est en bas de cette page.</string>
+    <string name="section_target">Montre à régler</string>
+    <string name="target_main">Fond animé</string>
+    <string name="target_widget">Widget %1$s</string>
     <string name="section_presets">Modèles</string>
     <string name="preset_hint">Un modèle règle toute la montre. Chaque réglage reste modifiable ensuite.</string>
     <string name="preset_custom">Montre personnalisée. Touchez un modèle pour repartir de lui.</string>
+    <string name="preset_mine">« %1$s », enregistrée par vous. Appui long sur sa vignette pour la renommer ou la supprimer.</string>
+    <string name="section_mine">Mes montres</string>
+    <string name="mine_note">Enregistrée, votre montre s\'ajoute en tête des modèles. Un fichier permet de la partager ou de la reprendre sur un autre téléphone, sans l\'image de fond.</string>
+    <string name="save_watch">Enregistrer cette montre</string>
+    <string name="save">Enregistrer</string>
+    <string name="replace">Remplacer</string>
+    <string name="rename">Renommer</string>
+    <string name="delete">Supprimer</string>
+    <string name="delete_ask">Supprimer « %1$s » ?</string>
+    <string name="delete_note">Votre fond animé et vos widgets gardent leurs réglages.</string>
+    <string name="my_watch">Ma montre</string>
+    <string name="watch_name">Nom de la montre</string>
+    <string name="watch_saved">« %1$s » est en tête des modèles.</string>
+    <string name="watches_full">%1$d montres au plus : supprimez-en une d\'abord.</string>
+    <string name="export_watches">Exporter</string>
+    <string name="import_watches">Importer</string>
+    <string name="export_file" translatable="false">flat-clock-3d-montres.json</string>
+    <string name="export_failed">Le fichier n\'a pas pu être écrit.</string>
+    <string name="import_failed">Ce fichier ne contient pas de montres Flat Clock 3D.</string>
+    <string name="import_newer">Fichier d\'une version plus récente : mettez l\'appli à jour.</string>
+    <string name="import_one">« %1$s » ajoutée à vos montres, et à l\'écran.</string>
+    <string name="import_known">« %1$s » est déjà dans vos montres : la voici à l\'écran.</string>
+    <string name="import_widget">« %1$s » est dans la rangée des modèles : touchez-la pour la mettre sur ce widget.</string>
+    <string name="import_nothing">Rien à ajouter : vous avez déjà ces montres.</string>
+    <string name="no_files_app">Aucune appli pour choisir un fichier.</string>
+    <plurals name="exported">
+        <item quantity="one">%1$d montre exportée</item>
+        <item quantity="other">%1$d montres exportées</item>
+    </plurals>
+    <plurals name="imported">
+        <item quantity="one">%1$d montre ajoutée</item>
+        <item quantity="other">%1$d montres ajoutées</item>
+    </plurals>
     <string name="preset_2013">2013</string>
     <string name="preset_julien">Julien</string>
     <string name="preset_mono">Noir et blanc</string>
@@ -55,7 +100,8 @@
     <string name="dial_other">Autre…</string>
 
     <string name="section_watch">Montre</string>
-    <string name="watch_note">Pour le fond animé et pour le widget Horloge 3D.</string>
+    <string name="watch_note">Pour le fond animé et le widget « Horloge 3D du fond animé ». Un widget de modèle a ses propres réglages.</string>
+    <string name="watch_note_widget">Pour ce widget seulement : le fond animé et les autres widgets ne changent pas.</string>
     <string name="label_dial">Couleur du cadran</string>
     <string name="label_hue">Teinte</string>
     <string name="label_sat">Saturation</string>
@@ -117,7 +163,6 @@
     <string name="menu_settings">Réglages de la montre</string>
     <string name="menu_no_clock">Aucune appli Horloge ne répond sur ce téléphone.</string>
 
-    <string name="section_other">Autres widgets</string>
     <string name="privacy"><u>Règles de confidentialité : aucune donnée collectée</u></string>
     <string name="privacy_desc">Règles de confidentialité : aucune donnée collectée. Ouvre la page sur JulienWeb.fr, dans le navigateur</string>
     <string name="privacy_url" translatable="false">https://julienweb.fr/demo/horloge-3d-android-d1b7sd/confidentialite/</string>
@@ -128,7 +173,7 @@
 
     <!-- À propos. Une seule adresse pour la page de l'appli : le lien d'avis et le texte de partage la reprennent. -->
     <string name="section_about">À propos</string>
-    <string name="product_url" translatable="false">https://julienweb.fr/flat-clock-3d/</string>
+    <string name="product_url" translatable="false">https://julienweb.fr/realisations-clients/flat-clock-3d/13815/</string>
     <string name="feedback"><u>Donner mon avis</u></string>
     <string name="feedback_desc">Donner mon avis : ouvre la page de Flat Clock 3D sur JulienWeb.fr, dans le navigateur</string>
     <string name="feedback_note">Une question, une idée de cadran, un souci sur votre téléphone : la page de l\'appli sur JulienWeb.fr a un formulaire. L\'appli n\'envoie rien.</string>
@@ -140,5 +185,4 @@
     <string name="site_name" translatable="false">JulienWeb.fr</string>
     <string name="site_url" translatable="false">https://julienweb.fr/</string>
     <string name="no_browser">Aucun navigateur pour ouvrir la page.</string>
-    <string name="other_note">Horloge de précision : un cadran noir ou blanc, sobre, que ces réglages ne changent pas.</string>
 </resources>

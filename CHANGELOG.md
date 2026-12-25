@@ -2,6 +2,21 @@
 
 Versions distribuées, la plus récente en haut. Android 12 au moins, aucune permission demandée.
 
+## 3.4 — 28/12/2026 (Google Play)
+
+`versionCode` 18
+
+### Ajouté
+- Un widget par modèle, chacun avec ses propres réglages (appui long, puis « Modifier »).
+- « Mes montres » : enregistrer ses réglages sous un nom, les exporter dans un fichier, les reprendre sur un autre téléphone.
+- Choix de l'appli d'alarme.
+
+### Modifié
+- Un toucher sur un widget ouvre directement les alarmes, sans menu.
+
+### Retiré
+- Widget « Horloge de précision ».
+
 ## 3.3 — 22/12/2026 (site), 25/12/2026 (Google Play, première version publiée)
 
 `versionCode` 7

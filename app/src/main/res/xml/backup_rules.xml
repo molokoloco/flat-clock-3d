@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 et plus. Les réglages se sauvegardent, sauf la montre de chaque widget : sur un autre téléphone, les
+     numéros de widget ne sont plus les mêmes (widget3d/PlacedWidgets). -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="widget_styles.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="widget_styles.xml" />
+    </device-transfer>
+</data-extraction-rules>

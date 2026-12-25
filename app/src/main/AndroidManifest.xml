@@ -8,10 +8,15 @@
     <!-- Fonds d'origine rangés dans un APK du fabricant (settings/PhoneWallpapers) : lus, jamais copiés dans l'appli. -->
     <queries>
         <package android:name="com.samsung.android.wallpaper.res" />
+        <!-- Alarmes : trouver l'Horloge du téléphone (widget3d/PhoneClock). -->
+        <intent>
+            <action android:name="android.intent.action.SHOW_ALARMS" />
+        </intent>
     </queries>
 
     <application
         android:allowBackup="true"
+        android:dataExtractionRules="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:theme="@style/AppTheme">
@@ -24,6 +29,18 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Réglages d'un widget depuis le menu de l'appui long : celui d'Android, puis celui du lanceur de Xiaomi
+                 (widget3d/PlacedWidgets.offerSettings). -->
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data
+                    android:host="fr.julienweb.horloge"
+                    android:scheme="flatclock" />
             </intent-filter>
             <meta-data
                 android:name="android.app.shortcuts"
@@ -38,8 +55,99 @@
             android:taskAffinity=""
             android:theme="@style/MenuTheme" />
 
-        <!-- Ordre des widgets dans la liste du lanceur (HyperOS suit le manifeste) : Horloge 3D d'abord, Horloge de
-             précision en dernier. -->
+        <!-- Liste des widgets du lanceur : les six modèles d'abord, puis l'Horloge 3D qui suit le
+             fond animé, et le widget invisible en dernier. L'Horloge de précision (1.0 à 3.3) est retirée : HyperOS
+             montrait encore ce widget malgré hide_from_picker. -->
+        <receiver
+            android:name=".widget3d.Y2013WidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_model_2013">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_modele_2013" />
+        </receiver>
+
+        <receiver
+            android:name=".widget3d.JulienWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_model_julien">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_modele_julien" />
+        </receiver>
+
+        <receiver
+            android:name=".widget3d.MonoWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_model_mono">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_modele_mono" />
+        </receiver>
+
+        <receiver
+            android:name=".widget3d.StationWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_model_gare">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_modele_gare" />
+        </receiver>
+
+        <receiver
+            android:name=".widget3d.ClassicWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_model_classique">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_modele_classique" />
+        </receiver>
+
+        <receiver
+            android:name=".widget3d.MinimalWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_model_minimal">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_modele_minimal" />
+        </receiver>
+
         <receiver
             android:name=".widget3d.Clock3dWidgetProvider"
             android:exported="false"
@@ -55,7 +163,7 @@
                 android:resource="@xml/clock3d_widget_info" />
         </receiver>
 
-        <!-- Widget invisible à poser sur la montre du fond animé : ouvre le menu du widget Horloge 3D. -->
+        <!-- Widget invisible à poser sur la montre du fond animé : ouvre les alarmes. -->
         <receiver
             android:name=".widget3d.MenuZoneWidgetProvider"
             android:exported="false"
@@ -66,18 +174,6 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/menu_zone_widget_info" />
-        </receiver>
-
-        <receiver
-            android:name=".ClockWidgetProvider"
-            android:exported="false"
-            android:label="@string/widget_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/clock_widget_info" />
         </receiver>
 
         <service

@@ -5,6 +5,9 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.util.Log
+import fr.julienweb.horloge.BuildConfig
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.exp
@@ -42,6 +45,13 @@ class TiltTracker(context: Context, private val onTarget: () -> Unit) : SensorEv
         const val DEADBAND = 0.4
         /** Écart (degrés) sous lequel l'écusson rejoint sa cible et l'animation s'arrête. */
         const val SETTLE = 0.02
+        /**
+         * Journal des angles, build debug seulement (calage des vidéos) : une ligne
+         * par mesure du capteur, pas par image (le moteur ne dessine qu'en mouvement). Champs : instant de la mesure
+         * (ms, horloge elapsedRealtime), tangage et roulis du téléphone (degrés, gravité filtrée, sans base ni gain),
+         * rotation affichée curX, curY. Lu avec `adb logcat -v epoch -s FlatClockTilt`.
+         */
+        const val LOG_TAG = "FlatClockTilt"
     }
 
     private val sensors = context.getSystemService(SensorManager::class.java)
@@ -142,6 +152,9 @@ class TiltTracker(context: Context, private val onTarget: () -> Unit) : SensorEv
         // Tangage : 0° à plat, 90° debout (beta de deviceorientation) ; roulis : bord droit vers le bas < 0 (-gamma).
         val pitch = Math.toDegrees(atan2(gy, gz))
         val roll = Math.toDegrees(atan2(gx, sqrt(gy * gy + gz * gz)))
+        if (BuildConfig.DEBUG) Log.d(
+            LOG_TAG, String.format(Locale.ROOT, "%d,%.2f,%.2f,%.3f,%.3f", e.timestamp / 1_000_000, pitch, roll, curX, curY),
+        )
         if (!baseInit) {
             basePitch = pitch; baseRoll = roll; baseInit = true
         } else {

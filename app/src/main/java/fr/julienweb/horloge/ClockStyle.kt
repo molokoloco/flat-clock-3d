@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
+import fr.julienweb.horloge.widget3d.PlacedWidgets
 import java.io.File
 
 /** Aiguilles et chiffres : translucides comme en 2013, ou pleins. */
@@ -84,18 +85,19 @@ data class ClockStyle(
         else -> copy(ink = Ink.WHITE)
     }
 
-    fun save(prefs: SharedPreferences) {
+    /** [prefix] : montre d'un widget à part ([PlacedWidgets]) ; vide, celle du fond animé. */
+    fun save(prefs: SharedPreferences, prefix: String = "") {
         prefs.edit()
-            .putInt(KEY_DIAL, dial)
-            .putString(KEY_INK, ink.id)
-            .putString(KEY_SECOND, second.id)
-            .putString(KEY_FONT, font.id)
-            .putString(KEY_DIGITS, digits.id)
-            .putBoolean(KEY_DATE, date)
-            .putInt(KEY_GLASS, glass)
-            .putInt(KEY_SHINE, shine)
-            .putInt(KEY_SHINE_SIZE, shineSize)
-            .putInt(KEY_STREAK, streak)
+            .putInt(prefix + KEY_DIAL, dial)
+            .putString(prefix + KEY_INK, ink.id)
+            .putString(prefix + KEY_SECOND, second.id)
+            .putString(prefix + KEY_FONT, font.id)
+            .putString(prefix + KEY_DIGITS, digits.id)
+            .putBoolean(prefix + KEY_DATE, date)
+            .putInt(prefix + KEY_GLASS, glass)
+            .putInt(prefix + KEY_SHINE, shine)
+            .putInt(prefix + KEY_SHINE_SIZE, shineSize)
+            .putInt(prefix + KEY_STREAK, streak)
             .apply()
     }
 
@@ -165,24 +167,23 @@ data class ClockStyle(
             edit.apply()
         }
 
-        /** Clés absentes (2.1 mise à jour) : la montre de 2013, à l'identique. */
-        fun load(prefs: SharedPreferences): ClockStyle {
-            val d = ORIGINAL_2013
+        /** Clés absentes : [d], la montre de 2013 à l'identique (2.1 mise à jour), ou le modèle d'un widget. */
+        fun load(prefs: SharedPreferences, prefix: String = "", d: ClockStyle = ORIGINAL_2013): ClockStyle {
             fun <T> pick(key: String, all: List<T>, id: (T) -> String, def: T): T {
-                val v = prefs.getString(key, null) ?: return def
+                val v = prefs.getString(prefix + key, null) ?: return def
                 return all.firstOrNull { id(it) == v } ?: def
             }
             return ClockStyle(
-                dial = prefs.getInt(KEY_DIAL, d.dial) or (0xFF shl 24),
+                dial = prefs.getInt(prefix + KEY_DIAL, d.dial) or (0xFF shl 24),
                 ink = pick(KEY_INK, Ink.entries, Ink::id, d.ink),
                 second = pick(KEY_SECOND, SecondHand.entries, SecondHand::id, d.second),
                 font = pick(KEY_FONT, ClockFont.entries, ClockFont::id, d.font),
                 digits = pick(KEY_DIGITS, Digits.entries, Digits::id, d.digits),
-                date = prefs.getBoolean(KEY_DATE, d.date),
-                glass = prefs.getInt(KEY_GLASS, d.glass).coerceIn(0, GLASS_MAX),
-                shine = prefs.getInt(KEY_SHINE, d.shine).coerceIn(0, 100),
-                shineSize = prefs.getInt(KEY_SHINE_SIZE, d.shineSize).coerceIn(SHINE_SIZE_MIN, SHINE_SIZE_MAX),
-                streak = prefs.getInt(KEY_STREAK, d.streak).coerceIn(0, 100),
+                date = prefs.getBoolean(prefix + KEY_DATE, d.date),
+                glass = prefs.getInt(prefix + KEY_GLASS, d.glass).coerceIn(0, GLASS_MAX),
+                shine = prefs.getInt(prefix + KEY_SHINE, d.shine).coerceIn(0, 100),
+                shineSize = prefs.getInt(prefix + KEY_SHINE_SIZE, d.shineSize).coerceIn(SHINE_SIZE_MIN, SHINE_SIZE_MAX),
+                streak = prefs.getInt(prefix + KEY_STREAK, d.streak).coerceIn(0, 100),
             )
         }
 
@@ -305,6 +306,7 @@ object ClockPrefs {
     const val KEY_POS_X = "pos_x"        // % de la largeur, centre de l'horloge
     const val KEY_PHOTO = "photo"        // horodatage de la dernière image de l'accueil, 0 = fond par défaut
     const val KEY_MOTION = "motion"      // force du mouvement 3D, % de celle de la 2.1
+    const val KEY_ALARM_APP = "alarm_app"  // paquet de l'appli Horloge choisie, absent = celle de PhoneClock
     const val PHOTO_FILE = "fond.jpg"    // image de l'accueil, et du verrouillage tant qu'il n'a pas la sienne
 
     const val DEFAULT_SIZE = 80

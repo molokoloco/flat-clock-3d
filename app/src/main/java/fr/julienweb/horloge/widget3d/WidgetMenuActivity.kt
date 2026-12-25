@@ -1,10 +1,9 @@
 package fr.julienweb.horloge.widget3d
 
 import android.app.Activity
-import android.content.ActivityNotFoundException
+import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
-import android.provider.AlarmClock
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
@@ -14,9 +13,9 @@ import fr.julienweb.horloge.MainActivity
 import fr.julienweb.horloge.R
 
 /**
- * Petit menu ouvert par un toucher sur le widget « Horloge 3D » : les alarmes de l'Horloge du téléphone, ou les
- * réglages de la montre. Le menu de l'appui long (supprimer, ajuster la taille) appartient au lanceur : une appli
- * n'y ajoute rien.
+ * Petit menu des widgets : les alarmes de l'Horloge du téléphone, ou les réglages de la montre touchée. Depuis la 3.4,
+ * un toucher ouvre droit les alarmes ; ce menu ne sert plus que si aucune appli Horloge ne répond ([PhoneClock.tap]). Le menu de l'appui long (supprimer, ajuster la taille) appartient au lanceur ; il peut
+ * y proposer les mêmes réglages ([PlacedWidgets.offerSettings]).
  *
  * Fenêtre flottante sur l'accueil, centrée sur le widget quand le lanceur donne sa place (sourceBounds), au centre
  * de l'écran sinon. Toucher à côté, ou quitter l'accueil, la ferme.
@@ -44,8 +43,13 @@ class WidgetMenuActivity : Activity() {
                     .coerceIn(margin, maxOf(margin, screen.heightPixels - root.measuredHeight - margin))
             }
         }
-        findViewById<Button>(R.id.menu_alarm).setOnClickListener { open(Intent(AlarmClock.ACTION_SHOW_ALARMS)) }
-        findViewById<Button>(R.id.menu_settings).setOnClickListener { open(Intent(this, MainActivity::class.java)) }
+        findViewById<Button>(R.id.menu_alarm).setOnClickListener { open(PhoneClock.alarms(this)) }
+        findViewById<Button>(R.id.menu_settings).setOnClickListener {
+            open(Intent(this, MainActivity::class.java).setAction(MainActivity.ACTION_WATCH).putExtra(
+                AppWidgetManager.EXTRA_APPWIDGET_ID,
+                intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, PlacedWidgets.MAIN),
+            ))
+        }
     }
 
     /** Le menu ne reste pas derrière l'appli ouverte, ni dans les applis récentes. */
@@ -54,13 +58,11 @@ class WidgetMenuActivity : Activity() {
         finish()
     }
 
-    private fun open(target: Intent) {
-        try {
+    private fun open(target: Intent?) {
+        if (target == null) Toast.makeText(this, R.string.menu_no_clock, Toast.LENGTH_LONG).show()
+        else {
             startActivity(target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        } catch (e: ActivityNotFoundException) {
-            Toast.makeText(this, R.string.menu_no_clock, Toast.LENGTH_LONG).show()
-            return
+            finish()
         }
-        finish()
     }
 }

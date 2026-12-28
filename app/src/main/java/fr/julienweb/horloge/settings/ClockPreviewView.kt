@@ -30,7 +30,7 @@ import kotlin.math.roundToInt
  * De près, la montre remplit la hauteur de la vue. Pendant qu'on règle sa taille ou sa place ([showScreen]), la vue
  * recule et montre tout l'écran du téléphone, seule façon de juger ces deux réglages. Un doigt posé sur l'aperçu fait
  * de même, et la montre le suit ; deux doigts changent sa taille. La vue s'agrandit alors ([onGrow]), deux lignes se
- * croisent au centre de la montre et [onPlacing] donne les valeurs en direct (trop petit et peu précis avant).
+ * croisent au centre de la montre et [onPlacing] donne les valeurs en direct.
  * [onMoved] donne la taille et la place quand le dernier doigt se lève.
  *
  * Montre masquée sur l'écran réglé ([shown]) : la vue reste sur tout l'écran, sans elle. Elle ne revient que le temps

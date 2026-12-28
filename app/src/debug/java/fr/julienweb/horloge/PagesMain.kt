@@ -21,7 +21,7 @@ import java.io.File
 import java.util.Calendar
 
 /**
- * Le tutoriel et le panneau des réglages, dépliés sur toute leur hauteur, sans installer l'APK (`pages` d'outils.sh) :
+ * Le tutoriel et le panneau des réglages, dépliés sur toute leur hauteur, sans installer l'APK :
  * jour, nuit, et texte à 130 % sur un écran de 360 dp. Mise en page seule : aucun code d'activité ne tourne, les
  * contrôles remplis par MainActivity restent vides, sauf les vignettes des modèles, posées ici. Un processus par image
  * (`tutoriel-jour`, `reglages-nuit`…) : HyperOS tue celui qui les dessine toutes.

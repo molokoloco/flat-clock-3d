@@ -33,8 +33,8 @@ import kotlin.math.sin
 /**
  * Recette par adb (HyperOS refuse `adb shell input`) :
  *
- *     adb shell am broadcast -n fr.julienweb.horloge/.DebugReceiver --es cmd planche   # 5 modèles -> files/planche_*.png
- *     … --es cmd calques                  # calques du widget « 2013 » -> files/layer_*.png (tools/gen-icon.py)
+ *     adb shell am broadcast -n fr.julienweb.horloge/.DebugReceiver --es cmd planche   # six modèles -> files/planche_*.png
+ *     … --es cmd calques                  # calques du widget « 2013 » -> files/layer_*.png
  *     … --es cmd modele --es id gare      # enregistre un modèle sans passer par l'écran
  *     … --es cmd theme --es id clair      # thème de l'appli seule : clair, sombre, auto
  *
@@ -158,7 +158,7 @@ class DebugReceiver : BroadcastReceiver() {
         finger = null
     }
 
-    /** Les 5 modèles à 10:08:37 (pose des horlogers), boîte du widget en 800 px, fond transparent. */
+    /** Les six modèles à 10:08:37 (pose des horlogers), boîte du widget en 800 px, fond transparent. */
     private fun planche(context: Context) {
         val now = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, 10); set(Calendar.MINUTE, 8); set(Calendar.SECOND, 37)

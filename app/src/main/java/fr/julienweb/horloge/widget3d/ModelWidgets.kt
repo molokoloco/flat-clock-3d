@@ -20,8 +20,8 @@ class ClassicWidgetProvider : Clock3dWidgetProvider(Preset.CLASSIC)
 class MinimalWidgetProvider : Clock3dWidgetProvider(Preset.MINIMAL)
 
 /**
- * Widgets de modèle posés sur l'accueil, chacun avec sa montre. Fichier de préférences à part, clés préfixées par le numéro du widget ; rien
- * d'enregistré tant qu'on n'a rien réglé, c'est alors le modèle. Fichier hors sauvegarde (xml/backup_rules.xml) : sur un
+ * Widgets de modèle posés sur l'accueil, chacun avec sa montre. Fichier de préférences à part,
+ * clés préfixées par le numéro du widget ; rien d'enregistré tant qu'on n'a rien réglé, c'est alors le modèle. Fichier hors sauvegarde (xml/backup_rules.xml) : sur un
  * autre téléphone, ces numéros sont ceux d'autres widgets.
  */
 object PlacedWidgets {

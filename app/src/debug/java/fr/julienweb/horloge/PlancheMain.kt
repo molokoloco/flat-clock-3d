@@ -15,7 +15,7 @@ import java.util.Calendar
  *     adb push app-debug.apk /data/local/tmp/flatclock.apk
  *     adb shell CLASSPATH=/data/local/tmp/flatclock.apk app_process / fr.julienweb.horloge.PlancheMain <dossier> [style…]
  *
- * Sans style : les 5 modèles. Un style : `nom=cadran,encre,trotteuse,police,chiffres,date,verre`, par exemple
+ * Sans style : les six modèles. Un style : `nom=cadran,encre,trotteuse,police,chiffres,date,verre`, par exemple
  * `essai=#14503A,blanc,rouge,bebas,romains,oui,40`.
  */
 object PlancheMain {

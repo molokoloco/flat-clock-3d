@@ -89,7 +89,7 @@ build.root=/path/to/builds
 `keyPassword`. Git ignores that folder.
 
 An APK you build is not signed with the key used on Google Play: uninstall the Google Play version first. If you
-publish your own version, change `applicationId`, the name and the icon (see [License](#license "License: section of this page") below).
+publish your own version, change the name, the icon and the `applicationId` (see [License](#license "License: section of this page") below).
 
 ---
 
@@ -108,9 +108,9 @@ app/src/main/java/fr/julienweb/horloge/
     FlatClockWallpaperService.kt   live wallpaper: frames, screens, wake-up
   widget3d/              home screen widgets
   settings/              live preview, saved watches, phone wallpapers
-app/src/debug/           test tools: still frames, films and motion checks, run through adb
+app/src/debug/           test tools: still frames, films and motion checks
 tools/                   scripts that draw the icon, the hands and the widget previews
-licenses/                licenses of the five fonts
+licenses/                licenses of the fonts and of the alarm icon
 ```
 
 ---
@@ -138,8 +138,9 @@ that face away are skipped. The dial. The glass, 1 px in front, whose reflection
 **4. A dial painted once per second.** Digits, hands and date go into a bitmap. While the watch moves, only the
 matrices change.
 
-**5. A damped spring.** `TiltModel` smooths the gravity read from the accelerometer, keeps 60% of the tilt of the phone,
-stops at 20° (29° at full strength) and lets a spring catch up. Then the watch slowly comes back to face you, whatever
+**5. A damped spring.** `TiltModel` smooths the gravity read from the accelerometer and lets a spring
+catch up with it. At 100% strength, the watch takes 60% of the tilt of the phone and stops at 20°. At 200%, it
+amplifies the tilt 1.5 times and stops at 29°. Then the watch slowly comes back to face you, whatever
 way you hold the phone.
 
 **6. Drawing as little as possible.** Wallpaper hidden: the sensor is off and no frame is drawn. Watch at rest: one
@@ -165,7 +166,7 @@ the hands, second hand included.
 
 ### Versions
 
-Each distributed version since 2.1 has its commit and its tag (`v2.1` to `v3.5`). Details in [CHANGELOG.md](CHANGELOG.md "CHANGELOG.md: what changed in each version, in French")
+Each version since 2.1 has its commit and its tag (`v2.1` to `v3.5`). Details in [CHANGELOG.md](CHANGELOG.md "CHANGELOG.md: what changed in each version, in French")
 (in French).
 
 Bugs and ideas are welcome in the [issues](https://github.com/molokoloco/flat-clock-3d/issues "Issues of this repository"), in English or in French.
@@ -175,14 +176,14 @@ Bugs and ideas are welcome in the [issues](https://github.com/molokoloco/flat-cl
 ### License
 
 The code is under the [MIT License](LICENSE "MIT License: full text"). It does **not** cover the names Flat Clock 3D and JulienWeb, the
-icon of the app, or the images and screenshots. The fonts are under the SIL Open Font License. Details in
+icon of the app, or the images and screenshots. The fonts are under the SIL Open Font License, one icon under Apache 2.0. Details in
 [NOTICE.md](NOTICE.md "NOTICE.md: what the MIT license does not cover").
 
 ---
 
 ### Author
 
-**Julien Guézennec**, freelance web developer and AI consultant since 1998, Pantin (93), France.
+**Julien Guézennec**, freelance web developer since 1998, AI consultant, Pantin (93), France.
 **France Num** certified Activator.
 
 [JulienWeb.fr](https://julienweb.fr "JulienWeb.fr: the author's website") builds WordPress sites, online stores and custom tools, and handles local SEO, online ads and digital training

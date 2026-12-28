@@ -8,7 +8,7 @@ import android.widget.RemoteViews
 import fr.julienweb.horloge.R
 
 /**
- * Widget invisible : transparent à poser sur la montre du fond animé, à l'accueil. Le fond animé ne
+ * Widget invisible, à poser sur la montre du fond animé, à l'accueil. Le fond animé ne
  * reçoit pas les touchers de façon fiable ; ce widget les prend et ouvre directement les alarmes du téléphone (jusqu'à la 3.3,
  * il ouvrait le menu du widget Horloge 3D). Les réglages de la montre sont dans le menu de
  * l'appui long ([PlacedWidgets.offerSettings]). Rien à redessiner : updatePeriodMillis = 0.

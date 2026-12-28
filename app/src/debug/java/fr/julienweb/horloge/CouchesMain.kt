@@ -12,8 +12,7 @@ import java.util.Calendar
 import kotlin.math.roundToInt
 
 /**
- * Couches de la montre à plat pour une vue éclatée en vidéo, par
- * le vrai moteur et sans installer l'APK :
+ * Couches de la montre à plat pour une vue éclatée animée, par le vrai moteur et sans installer l'APK :
  *
  *     adb shell CLASSPATH=/data/local/tmp/flatclock.apk app_process / fr.julienweb.horloge.CouchesMain <dossier> [modèle…]
  *

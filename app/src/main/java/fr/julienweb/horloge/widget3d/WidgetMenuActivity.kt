@@ -14,8 +14,9 @@ import fr.julienweb.horloge.R
 
 /**
  * Petit menu des widgets : les alarmes de l'Horloge du téléphone, ou les réglages de la montre touchée. Depuis la 3.4,
- * un toucher ouvre droit les alarmes ; ce menu ne sert plus que si aucune appli Horloge ne répond ([PhoneClock.tap]). Le menu de l'appui long (supprimer, ajuster la taille) appartient au lanceur ; il peut
- * y proposer les mêmes réglages ([PlacedWidgets.offerSettings]).
+ * un toucher ouvre droit les alarmes ; ce menu ne sert plus que si aucune appli Horloge ne répond
+ * ([PhoneClock.tap]). Le menu de l'appui long (supprimer, ajuster la taille) appartient au lanceur ; il peut y proposer
+ * les mêmes réglages ([PlacedWidgets.offerSettings]).
  *
  * Fenêtre flottante sur l'accueil, centrée sur le widget quand le lanceur donne sa place (sourceBounds), au centre
  * de l'écran sinon. Toucher à côté, ou quitter l'accueil, la ferme.

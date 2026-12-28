@@ -24,9 +24,9 @@ import kotlin.math.sin
  *     adb shell CLASSPATH=/data/local/tmp/flatclock.apk app_process / fr.julienweb.horloge.GesteMain <dossier> [secondes] [i/s] [case]
  *
  * Défauts : 10 s, 30 i/s, cases de 360 px (grille 3 x 2, 1080 x 840). Le geste : téléphone immobile 0,5 s, puis
- * tangage ±12° et roulis ±15° (deux sinus) dont
- * l'amplitude monte en 1,5 s. Chaque case fait tourner le vrai calcul du fond animé (`TiltModel`), à la force du modèle. Sous chaque montre : nom, force, angle
- * affiché le plus grand depuis le début. Images JPEG 90 `f0000.jpg`… ; ffmpeg -framerate 30 -i f%04d.jpg.
+ * tangage ±12° et roulis ±15° (deux sinus) dont l'amplitude monte en 1,5 s. Chaque case fait tourner le vrai calcul
+ * du fond animé (`TiltModel`), à la force du modèle. Sous chaque montre : nom, force, angle affiché le plus grand
+ * depuis le début. Images JPEG 90 `f0000.jpg`… ; ffmpeg -framerate 30 -i f%04d.jpg.
  */
 object GesteMain {
     /** [TiltModel] à une force, nourri par un téléphone simulé à 60 Hz, tenu à 50° de tangage. */

@@ -108,9 +108,9 @@ app/src/main/java/fr/julienweb/horloge/
     FlatClockWallpaperService.kt   fond animé : images, écrans, réveil
   widget3d/              widgets d'accueil
   settings/              aperçu en direct, montres enregistrées, fonds du téléphone
-app/src/debug/           outils de contrôle : images, films et mouvements, lancés par adb
+app/src/debug/           outils de contrôle : images, films et mouvements
 tools/                   scripts qui dessinent l'icône, les aiguilles et les aperçus des widgets
-licenses/                licences des cinq polices
+licenses/                licences des polices et de l'icône réveil
 ```
 
 ---
@@ -139,8 +139,9 @@ montre tourne.
 **4. Un cadran peint une fois par seconde.** Chiffres, aiguilles et date vont dans un bitmap. Pendant que la montre
 bouge, seules les matrices changent.
 
-**5. Un ressort amorti.** `TiltModel` lisse la gravité lue par l'accéléromètre, garde 60 % de l'inclinaison du
-téléphone, s'arrête à 20° (29° à pleine force) et laisse un ressort rattraper la cible. La montre revient ensuite
+**5. Un ressort amorti.** `TiltModel` lisse la gravité lue par l'accéléromètre, et laisse un ressort la
+rattraper. À 100 % de force, la montre prend 60 % de l'inclinaison du téléphone et s'arrête à 20°. À 200 %, elle
+amplifie l'inclinaison 1,5 fois et s'arrête à 29°. La montre revient ensuite
 lentement de face, quelle que soit la façon de tenir le téléphone.
 
 **6. Dessiner le moins possible.** Fond caché : capteur coupé, aucune image. Montre au repos : une image par seconde.
@@ -166,7 +167,7 @@ tourner les aiguilles, trotteuse comprise.
 
 ### Versions
 
-Chaque version distribuée depuis la 2.1 a son commit et son étiquette (`v2.1` à `v3.5`). Le détail est dans
+Chaque version depuis la 2.1 a son commit et son étiquette (`v2.1` à `v3.5`). Le détail est dans
 [CHANGELOG.md](CHANGELOG.md "CHANGELOG.md : ce qui change dans chaque version").
 
 Bugs et idées : [ouvrir un ticket](https://github.com/molokoloco/flat-clock-3d/issues "Ouvrir un ticket : issues de ce dépôt"), en français ou en anglais.
@@ -176,13 +177,13 @@ Bugs et idées : [ouvrir un ticket](https://github.com/molokoloco/flat-clock-3d/
 ### Licence
 
 Le code est sous [licence MIT](LICENSE "Licence MIT : texte complet"). Elle ne couvre **pas** les noms Flat Clock 3D et JulienWeb, l'icône de l'appli,
-les images ni les captures. Les polices sont sous SIL Open Font License. Le détail est dans [NOTICE.md](NOTICE.md "NOTICE.md : ce que la licence MIT ne couvre pas, en anglais") (en anglais).
+les images ni les captures. Les polices sont sous SIL Open Font License, une icône sous Apache 2.0. Le détail est dans [NOTICE.md](NOTICE.md "NOTICE.md : ce que la licence MIT ne couvre pas, en anglais") (en anglais).
 
 ---
 
 ### Auteur
 
-**Julien Guézennec**, développeur web et consultant IA indépendant depuis 1998, Pantin (93).
+**Julien Guézennec**, développeur web indépendant depuis 1998, consultant IA, Pantin (93).
 Activateur **France Num** certifié.
 
 [JulienWeb.fr](https://julienweb.fr "JulienWeb.fr : le site de l'auteur") crée des sites WordPress, des boutiques en ligne et des outils sur mesure, et s'occupe de référencement

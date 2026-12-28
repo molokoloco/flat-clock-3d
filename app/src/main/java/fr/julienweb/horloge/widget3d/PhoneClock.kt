@@ -14,7 +14,8 @@ object PhoneClock {
     /**
      * Applis Horloge qui savent montrer leurs alarmes, la préférée d'abord : celle choisie dans les réglages, sinon
      * celle par défaut dans Android, sinon une qui ouvre droit sur ses alarmes. Celle de Xiaomi exige pour cela la
-     * permission SET_ALARM ; l'appli n'en demande aucune, elle passe donc après (l'Horloge de Google, installée en plus, est préférée).
+     * permission SET_ALARM ; l'appli n'en demande aucune, elle
+     * passe donc après l'Horloge de Google, si celle-ci est installée.
      */
     fun all(context: Context): List<ActivityInfo> {
         val pm = context.packageManager

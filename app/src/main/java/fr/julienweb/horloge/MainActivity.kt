@@ -379,8 +379,8 @@ class MainActivity : Activity() {
     // ------------------------------------------------------------------ alarmes
 
     /**
-     * Appli ouverte par un toucher sur un widget, au choix dès qu'il y a plusieurs Horloges. Le constructeur et Google appellent la leur « Horloge » : l'icône et la marque les
-     * distinguent.
+     * Appli ouverte par un toucher sur un widget, au choix dès qu'il y a plusieurs Horloges. Le constructeur et
+     * Google appellent la leur « Horloge » : l'icône et la marque les distinguent.
      */
     private fun showClocks() {
         MenuZoneWidgetProvider.refresh(this)

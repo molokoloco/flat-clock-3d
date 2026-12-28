@@ -195,13 +195,12 @@ data class ClockStyle(
 
 /**
  * Six montres toutes faites, dans l'ordre de la rangée (qui défile). Un modèle fixe les 10 réglages de la montre et
- * le mouvement 3D ([motion]), jamais l'image du fond ni la place de la montre. La 2013 d'origine
- * en tête, puis Julien, en jaune JulienWeb ; reflet à 50 %, car sur un cadran clair il assombrit le pourtour (à 200 %,
- * le jaune tournait au kaki) ; brillance 56 % et trait 62 %, valeurs réglées à la main ; trotteuse
+ * le mouvement 3D ([motion]), jamais l'image du fond ni la place de la montre. La 2013 d'origine en tête,
+ * puis Julien, en jaune JulienWeb ; reflet à 50 %, car sur un cadran clair il assombrit le pourtour (à 200 %, le jaune
+ * tournait au kaki) ; brillance 56 % et trait 62 %, valeurs réglées à la main ; trotteuse
  * rouge depuis la 3.5 (noire avant). Le Minimal garde son cadran anthracite.
- * Mouvement : 2013 à 100 % ; Julien et Classique à 200 % ; Noir et blanc 80 % ; Minimal 50 % ; Gare 30 % jusqu'à la 3.4, 60 % depuis la 3.5.
- * Le modèle reste coché si
- * l'on bouge ensuite le mouvement.
+ * Mouvement : 2013 à 100 % ; Julien et Classique à 200 % ; Noir et blanc 80 % ; Minimal 50 % ;
+ * Gare 30 % jusqu'à la 3.4, 60 % depuis la 3.5. Le modèle reste coché si l'on bouge ensuite le mouvement.
  */
 enum class Preset(val id: String, val label: Int, val style: ClockStyle, val motion: Int = ClockPrefs.MAX_MOTION) {
     Y2013("2013", R.string.preset_2013, ClockStyle.ORIGINAL_2013, ClockPrefs.DEFAULT_MOTION),
@@ -259,7 +258,7 @@ enum class Placement(val id: String, val size: Int, val x: Int, val y: Int) {
  * été réglé, il reprend ceux de l'accueil. La montre se masque sur l'un, l'autre ou les deux (3.5) : l'écran garde
  * alors son image seule. Rendre l'écran à un autre fond demanderait la permission SET_WALLPAPER, et l'appli n'en a aucune.
  *
- * Une image détaillée sur l'écran de verrouillage, une plus sobre sur l'accueil pour bien voir les icônes.
+ * Une image par écran : par exemple détaillée sur le verrouillage, plus sobre sur l'accueil où il y a les icônes.
  */
 enum class Screen(
     val id: String, val sizeKey: String, val xKey: String, val yKey: String,

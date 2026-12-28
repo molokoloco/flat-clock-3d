@@ -1,6 +1,6 @@
 # Changelog — Flat Clock 3D
 
-Versions distribuées, la plus récente en haut. Android 12 au moins, aucune permission demandée.
+Une entrée par version, la plus récente en haut. Android 12 au moins, aucune permission demandée.
 
 ## 3.5 — à l'examen chez Google Play depuis le 28/12/2026
 

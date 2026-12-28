@@ -2,15 +2,15 @@
 Icône « Flat Clock 3D » : la montre 2013 sans date, à 10:08:37 (pose classique des horlogers), qui remplit le rond.
 
 Entrée : tools/icone-rendu.png, la montre entière dessinée par le moteur (FlatClockRenderer.renderStill, 800 x 866, ombre
-comprise, axe au centre). Pour la refaire, sans installer l'APK, par PlancheMain (build debug), avec les arguments : <dossier> 'icone=
-    #026873,translucide,assortie,orbitron,12,non,100'
+comprise, axe au centre). Pour la refaire, sans installer l'APK, par PlancheMain (build debug), avec les arguments :
+    <dossier> 'icone=#026873,translucide,assortie,orbitron,12,non,100'
 
 Sorties :
 - res/drawable-nodpi/ic_launcher_3d.png : calque avant de l'icône adaptative, 108 dp en xxxhdpi (432 px) ;
 - icone-512.png, à la racine (non versionnée) : icône de la fiche Google Play, les 72 dp visibles de la norme, sans transparence.
 
-Disque de 67 dp : le lanceur HyperOS montre un cercle d'environ 66,5 dp, donc la montre et rien d'autre. Les lanceurs qui montrent 72 dp voient autour un anneau de la couleur
-icon_ground, turquoise comme le bord du cadran, avec l'ombre de la montre.
+Disque de 67 dp : le lanceur HyperOS montre un cercle d'environ 66,5 dp, donc la montre et rien d'autre. Les lanceurs qui
+montrent 72 dp voient autour un anneau de la couleur icon_ground, turquoise comme le bord du cadran, avec l'ombre de la montre.
 
 Usage : python tools/gen-icon.py
 """

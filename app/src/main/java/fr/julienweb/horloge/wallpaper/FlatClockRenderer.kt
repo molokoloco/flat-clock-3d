@@ -532,16 +532,16 @@ class FlatClockRenderer(private val context: Context) {
         return bmp
     }
 
-    // ------------------------------------------------------------------ couches de la vidéo
+    // ------------------------------------------------------------------ couches de la vue éclatée
 
-    /** Une couche de la vue éclatée : son image et ce que le montage doit savoir d'elle (`couches.json`). */
+    /** Une couche de la vue éclatée : son image et ce qu'il faut savoir d'elle pour l'animer (`couches.json`). */
     class Couche(val id: String, val image: Bitmap, val infos: Map<String, Any>)
 
     /**
-     * La montre à plat (rx = ry = 0) en couches séparées, pour une vue éclatée en vidéo, appelée
-     * par CouchesMain (build debug). Toile carrée de [side] px, axe des
-     * aiguilles au centre, [pxPerCss] px par px CSS. Couches dans l'ordre de dessin, celles du verre seulement si le
-     * modèle en a : ombre, cadran sans aiguilles, les trois aiguilles pointées sur midi (le montage les fait tourner),
+     * La montre à plat (rx = ry = 0) en couches séparées, pour une vue éclatée animée, appelée par
+     * CouchesMain (build debug). Toile carrée de [side] px, axe des aiguilles
+     * au centre, [pxPerCss] px par px CSS. Couches dans l'ordre de dessin, celles du verre seulement si le
+     * modèle en a : ombre, cadran sans aiguilles, les trois aiguilles pointées sur midi (à faire tourner ensuite),
      * reflet, brillance, trait, relief du verre. La tranche n'a pas d'image : à plat, aucune de ses facettes ne regarde
      * l'observateur ([drawBody]) ; sa couleur et sa géométrie sont dans [trancheInfos].
      */

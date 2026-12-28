@@ -1,51 +1,53 @@
 """
-Icône adaptative « Flat Clock 3D » : l'écusson du widget, aiguilles à 10:08:37 (pose classique des horlogers).
+Icône « Flat Clock 3D » : la montre 2013 sans date, à 10:08:37 (pose classique des horlogers), qui remplit le rond.
 
-Entrées : les calques du widget en pleine résolution (1280 x 1386, axe au centre), écrits dans files/ par la build
-debug (adb shell am broadcast -n fr.julienweb.horloge/.DebugReceiver --es cmd calques) ; on les récupère par
-  adb exec-out run-as fr.julienweb.horloge cat files/layer_body.png > <dossier>/layer_body.png   (idem layer_reflet)
-Aiguilles : res/drawable-nodpi/clock3d_hand_*_<VERSION>.png (tools/gen-clock3d-hands.py), même échelle.
+Entrée : tools/icone-rendu.png, la montre entière dessinée par le moteur (FlatClockRenderer.renderStill, 800 x 866, ombre
+comprise, axe au centre). Pour la refaire, sans installer l'APK, par PlancheMain (build debug), avec les arguments : <dossier> 'icone=
+    #026873,translucide,assortie,orbitron,12,non,100'
 
-Sortie : res/drawable-nodpi/ic_launcher_3d.png, calque avant de 108 dp en xxxhdpi (432 px), disque de 60 dp.
-Usage : python tools/gen-icon.py <dossier des calques>
+Sorties :
+- res/drawable-nodpi/ic_launcher_3d.png : calque avant de l'icône adaptative, 108 dp en xxxhdpi (432 px) ;
+- icone-512.png, à la racine (non versionnée) : icône de la fiche Google Play, les 72 dp visibles de la norme, sans transparence.
+
+Disque de 67 dp : le lanceur HyperOS montre un cercle d'environ 66,5 dp, donc la montre et rien d'autre. Les lanceurs qui montrent 72 dp voient autour un anneau de la couleur
+icon_ground, turquoise comme le bord du cadran, avec l'ombre de la montre.
+
+Usage : python tools/gen-icon.py
 """
 import os
-import sys
+import re
 
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-RES = os.path.join(HERE, '..', 'app', 'src', 'main', 'res', 'drawable-nodpi')
-VERSION = 'v3'
-DISC_R = 130 * 1280 / 266          # rayon du disque dans les calques (130 css, k = 1280/266)
-SIDE = 432                          # 108 dp en xxxhdpi
-DISC_D = 240                        # 60 dp : HyperOS découpe un cercle plus serré que les 72 dp de la norme (vu le 17/12)
+ROOT = os.path.join(HERE, '..')
+RES = os.path.join(ROOT, 'app', 'src', 'main', 'res')
+DISC_D = 67                         # dp
+SIDE = 108                          # dp, calque entier d'une icône adaptative
+SHOWN = 72                          # dp montrés par la norme
+PX = 4                              # px par dp en xxxhdpi
 
-src = sys.argv[1] if len(sys.argv) > 1 else '.'
-body = Image.open(os.path.join(src, 'layer_body.png')).convert('RGBA')
-reflet = Image.open(os.path.join(src, 'layer_reflet.png')).convert('RGBA')
-W, H = body.size
-canvas = body.copy()
-
-
-def hand(name, deg):
-    h = Image.open(os.path.join(RES, f'clock3d_hand_{name}_{VERSION}.png')).convert('RGBA')
-    h = h.rotate(-deg, resample=Image.BICUBIC, center=(h.width / 2, h.height / 2))
-    layer = Image.new('RGBA', (W, H), (0, 0, 0, 0))
-    layer.paste(h, ((W - h.width) // 2, (H - h.height) // 2))
-    return layer
+render = Image.open(os.path.join(HERE, 'icone-rendu.png')).convert('RGBA')
+disc = 260 * render.width / 266     # diamètre du disque dans le rendu : 260 px CSS sur une boîte de 266
+with open(os.path.join(RES, 'values', 'colors.xml'), encoding='utf-8') as f:
+    ground = re.search(r'name="icon_ground">(#[0-9A-Fa-f]{6})<', f.read()).group(1)
 
 
-h, m, s = 10, 8, 37
-canvas.alpha_composite(hand('hour', (h % 12 + m / 60) * 30))
-canvas.alpha_composite(hand('minute', (m + s / 60) * 6))
-canvas.alpha_composite(hand('second', s * 6))
-canvas.alpha_composite(reflet)
+def watch(side, px_per_dp):
+    """La montre, axe au centre d'un carré transparent de [side] px."""
+    f = DISC_D * px_per_dp / disc
+    small = render.resize((round(render.width * f), round(render.height * f)), Image.LANCZOS)
+    out = Image.new('RGBA', (side, side), (0, 0, 0, 0))
+    out.paste(small, (round((side - small.width) / 2), round((side - small.height) / 2)))
+    return out
 
-f = DISC_D / (2 * DISC_R)
-small = canvas.resize((round(W * f), round(H * f)), Image.LANCZOS)
-out = Image.new('RGBA', (SIDE, SIDE), (0, 0, 0, 0))
-out.alpha_composite(small, (round(SIDE / 2 - small.width / 2), round(SIDE / 2 - small.height / 2)))
-path = os.path.join(RES, 'ic_launcher_3d.png')
-out.save(path, optimize=True)
-print(path, os.path.getsize(path), 'octets')
+
+def save(img, path):
+    img.save(path, optimize=True)
+    print(os.path.relpath(path, ROOT), img.size, img.mode, os.path.getsize(path), 'octets')
+
+
+save(watch(SIDE * PX, PX), os.path.join(RES, 'drawable-nodpi', 'ic_launcher_3d.png'))
+play = Image.new('RGBA', (512, 512), ground)
+play.alpha_composite(watch(512, 512 / SHOWN))
+save(play, os.path.join(ROOT, 'icone-512.png'))

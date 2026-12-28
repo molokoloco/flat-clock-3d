@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tutoriel (GuideActivity) : le widget seul, puis le fond animé et son widget invisible en quatre étapes. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/guide_panel"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/gutter"
+        android:paddingBottom="28dp">
+
+        <TextView
+            android:id="@+id/guide_back"
+            style="@style/Link"
+            android:text="@string/guide_back" />
+
+        <TextView
+            style="@style/Section"
+            android:layout_marginTop="4dp"
+            android:includeFontPadding="false"
+            android:text="@string/guide_title"
+            android:textSize="30sp" />
+
+        <TextView
+            style="@style/Note"
+            android:layout_marginTop="8dp"
+            android:text="@string/guide_intro" />
+
+        <LinearLayout
+            style="@style/Card"
+            android:layout_marginTop="14dp">
+
+            <LinearLayout
+                style="@style/CardBody"
+                android:paddingTop="14dp"
+                android:paddingBottom="16dp">
+
+                <TextView
+                    style="@style/StepTitle"
+                    android:text="@string/guide_widget_title" />
+
+                <TextView
+                    style="@style/Note"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/guide_widget" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <TextView
+            style="@style/Section"
+            android:text="@string/guide_best_title" />
+
+        <LinearLayout
+            style="@style/Card"
+            android:layout_marginTop="14dp">
+
+            <LinearLayout
+                style="@style/CardBody"
+                android:paddingTop="14dp"
+                android:paddingBottom="16dp">
+
+                <TextView
+                    style="@style/StepTitle"
+                    android:text="@string/guide_step1_title" />
+
+                <TextView
+                    style="@style/Note"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/guide_step1" />
+
+                <Button
+                    android:id="@+id/guide_wallpaper"
+                    style="@style/ActionButton.Primary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="@string/set_wallpaper" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            style="@style/Card"
+            android:layout_marginTop="14dp">
+
+            <LinearLayout
+                style="@style/CardBody"
+                android:paddingTop="14dp"
+                android:paddingBottom="16dp">
+
+                <TextView
+                    style="@style/StepTitle"
+                    android:text="@string/guide_step2_title" />
+
+                <TextView
+                    style="@style/Note"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/guide_step2" />
+
+                <Button
+                    android:id="@+id/guide_screens"
+                    style="@style/ActionButton.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="@string/guide_step2_action" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            style="@style/Card"
+            android:layout_marginTop="14dp">
+
+            <LinearLayout
+                style="@style/CardBody"
+                android:paddingTop="14dp"
+                android:paddingBottom="16dp">
+
+                <TextView
+                    style="@style/StepTitle"
+                    android:text="@string/guide_step3_title" />
+
+                <TextView
+                    style="@style/Note"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/guide_step3" />
+
+                <Button
+                    android:id="@+id/guide_menu_zone"
+                    style="@style/ActionButton.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="@string/add_menu_zone" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            style="@style/Card"
+            android:layout_marginTop="14dp">
+
+            <LinearLayout
+                style="@style/CardBody"
+                android:paddingTop="14dp"
+                android:paddingBottom="16dp">
+
+                <TextView
+                    style="@style/StepTitle"
+                    android:text="@string/guide_step4_title" />
+
+                <TextView
+                    style="@style/Note"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/guide_step4" />
+
+                <Button
+                    android:id="@+id/guide_models"
+                    style="@style/ActionButton.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="@string/guide_step4_action" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

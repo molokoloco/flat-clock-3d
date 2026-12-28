@@ -2,6 +2,25 @@
 
 Versions distribuées, la plus récente en haut. Android 12 au moins, aucune permission demandée.
 
+## 3.5 — à l'examen chez Google Play depuis le 28/12/2026
+
+`versionCode` 28
+
+### Ajouté
+- Tutoriel dans l'appli, en quatre étapes, et sa version web en images.
+- Montre masquable sur l'accueil, sur le verrouillage ou sur les deux : une case dans chaque onglet.
+- Placement au doigt dans un aperçu agrandi : un doigt déplace la montre, deux doigts changent sa taille, position et taille
+  affichées en direct.
+- Police de chiffres Squada One.
+
+### Modifié
+- Au réveil, la montre apparaît penchée comme le téléphone, puis se redresse face au regard.
+- Au déverrouillage, elle ne traverse plus l'écran.
+- Trait de lumière retardé, pour rester visible après l'allumage de l'écran.
+- Page des réglages rangée en cinq étapes, modèles dans un encadré.
+- Icône de l'appli sans contour sombre ni date.
+- Modèle Julien à trotteuse rouge, modèle Gare plus mobile.
+
 ## 3.4 — 28/12/2026 (Google Play)
 
 `versionCode` 18

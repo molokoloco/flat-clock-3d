@@ -9,14 +9,14 @@
     <string name="widget_model_classique">Horloge 3D Classique</string>
     <string name="widget_model_minimal">Horloge 3D Minimal</string>
     <string name="widget_model_description">Un modèle de départ, à personnaliser dans ses réglages</string>
-    <string name="section_alarms">Alarmes</string>
-    <string name="alarms_note">Appli ouverte quand vous touchez un widget.</string>
+    <string name="section_touch">Au toucher</string>
+    <string name="touch_note">Un toucher sur un widget ouvre vos alarmes. Un fond d\'écran ne réagit pas au toucher : le widget invisible s\'en charge.</string>
     <string name="alarm_app">Appli des alarmes</string>
     <string name="alarm_app_of">%1$s (%2$s)</string>
     <string name="menu_zone_label">Widget invisible</string>
     <string name="menu_zone_description">Transparent, à poser sur la montre du fond animé : un toucher ouvre vos alarmes</string>
     <string name="menu_zone_action">Ouvrir les alarmes</string>
-    <string name="menu_zone_note">Transparent, à poser sur la montre du fond animé, sur l\'accueil.\n\nUn toucher ouvre vos alarmes. Un appui long ouvre le menu du widget : « Modifier » pour les réglages de la montre, ajuster la taille, retirer.\n\nLe lanceur le met à la première place libre, parfois sur un autre écran : rien n\'y paraît. Appui long à cet endroit pour le glisser sur la montre et l\'agrandir.</string>
+    <string name="menu_zone_note">Transparent, à poser sur la montre du fond animé, sur l\'accueil.\n\nUn appui long ouvre son menu : « Modifier » pour les réglages de la montre, ajuster la taille, retirer.\n\nLe lanceur le met à la première place libre, parfois sur un autre écran : rien n\'y paraît. Appui long à cet endroit pour le glisser sur la montre et l\'agrandir.</string>
     <string name="add_menu_zone">Ajouter le widget invisible</string>
     <string name="widget3d_description">La même montre que votre fond animé</string>
     <string name="add_widget3d">Ajouter le widget</string>
@@ -30,7 +30,7 @@
     <string name="phone_wall_item">Fond du téléphone %1$d</string>
     <string name="photo_failed">Impossible de lire cette photo</string>
     <string name="set_wallpaper">Définir comme fond d\'écran</string>
-    <string name="section_wallpaper">Fond animé</string>
+    <string name="section_wallpaper">Mes écrans</string>
     <string name="shortcut_wallpaper">Fond d\'écran</string>
     <string name="shortcut_wallpaper_long">Mettre en fond d\'écran animé</string>
     <string name="shortcut_photo">Image de fond</string>
@@ -39,15 +39,23 @@
     <string name="shortcut_widget3d_long">Ajouter le widget Horloge 3D</string>
 
     <string name="preview_desc">Aperçu de la montre sur votre fond</string>
-    <string name="intro_note">Le fond animé est en 3D et suit les mouvements du téléphone, mais il ne réagit pas au toucher. Le widget est fixe, et un toucher ouvre vos alarmes.\n\nPour avoir les deux : choisissez le fond animé, puis posez le widget invisible par-dessus la montre, sur l\'accueil. Le bouton est en bas de cette page.</string>
+    <string name="preview_desc_off">Aperçu de votre fond, montre masquée</string>
+    <string name="drag_hint_lock">Verrouillage : glissez ou pincez la montre</string>
+    <string name="drag_hint_home">Accueil : glissez ou pincez la montre</string>
+    <string name="drag_values_lock">Verrouillage : X %1$d\u00A0%%, Y %2$d\u00A0%%, taille %3$d\u00A0%%</string>
+    <string name="drag_values_home">Accueil : X %1$d\u00A0%%, Y %2$d\u00A0%%, taille %3$d\u00A0%%</string>
+    <string name="drag_off_lock">Verrouillage : montre masquée</string>
+    <string name="drag_off_home">Accueil : montre masquée</string>
+    <string name="intro_note">Flat Clock 3D animé est un fond d\'écran en 3D : il suit les mouvements du téléphone, mais ne réagit pas au toucher. Le widget est fixe, et un toucher ouvre vos alarmes. On peut avoir les deux.</string>
     <string name="section_target">Montre à régler</string>
-    <string name="target_main">Fond animé</string>
+    <string name="target_main">Flat Clock 3D animé</string>
     <string name="target_widget">Widget %1$s</string>
     <string name="section_presets">Modèles</string>
-    <string name="preset_hint">Un modèle règle toute la montre. Chaque réglage reste modifiable ensuite.</string>
+    <string name="presets_note">Un modèle remplace tous les réglages de « Ma montre ». Vos images, la position et la taille restent.</string>
+    <string name="presets_note_widget">Un modèle remplace tous les réglages de « Ma montre », pour ce widget seulement.</string>
+    <string name="preset_hint">Chaque réglage reste modifiable ensuite.</string>
     <string name="preset_custom">Montre personnalisée. Touchez un modèle pour repartir de lui.</string>
     <string name="preset_mine">« %1$s », enregistrée par vous. Appui long sur sa vignette pour la renommer ou la supprimer.</string>
-    <string name="section_mine">Mes montres</string>
     <string name="mine_note">Enregistrée, votre montre s\'ajoute en tête des modèles. Un fichier permet de la partager ou de la reprendre sur un autre téléphone, sans l\'image de fond.</string>
     <string name="save_watch">Enregistrer cette montre</string>
     <string name="save">Enregistrer</string>
@@ -56,7 +64,7 @@
     <string name="delete">Supprimer</string>
     <string name="delete_ask">Supprimer « %1$s » ?</string>
     <string name="delete_note">Votre fond animé et vos widgets gardent leurs réglages.</string>
-    <string name="my_watch">Ma montre</string>
+    <string name="my_watch">Mon modèle</string>
     <string name="watch_name">Nom de la montre</string>
     <string name="watch_saved">« %1$s » est en tête des modèles.</string>
     <string name="watches_full">%1$d montres au plus : supprimez-en une d\'abord.</string>
@@ -68,6 +76,8 @@
     <string name="import_newer">Fichier d\'une version plus récente : mettez l\'appli à jour.</string>
     <string name="import_one">« %1$s » ajoutée à vos montres, et à l\'écran.</string>
     <string name="import_known">« %1$s » est déjà dans vos montres : la voici à l\'écran.</string>
+    <string name="import_one_off">« %1$s » ajoutée à vos montres. La montre reste masquée sur cet écran.</string>
+    <string name="import_known_off">« %1$s » est déjà dans vos montres. La montre reste masquée sur cet écran.</string>
     <string name="import_widget">« %1$s » est dans la rangée des modèles : touchez-la pour la mettre sur ce widget.</string>
     <string name="import_nothing">Rien à ajouter : vous avez déjà ces montres.</string>
     <string name="no_files_app">Aucune appli pour choisir un fichier.</string>
@@ -99,17 +109,22 @@
     <string name="dial_black">Noir</string>
     <string name="dial_other">Autre…</string>
 
-    <string name="section_watch">Montre</string>
-    <string name="watch_note">Pour le fond animé et le widget « Horloge 3D du fond animé ». Un widget de modèle a ses propres réglages.</string>
-    <string name="watch_note_widget">Pour ce widget seulement : le fond animé et les autres widgets ne changent pas.</string>
-    <string name="label_dial">Couleur du cadran</string>
+    <string name="section_watch">Ma montre</string>
+    <string name="group_dial">Cadran</string>
+    <string name="group_hands">Aiguilles</string>
+    <string name="group_light">Lumière et mouvement</string>
+    <string name="group_light_widget">Lumière</string>
+    <string name="group_save">Garder cette montre</string>
+    <string name="watch_note">Pour Flat Clock 3D animé et le widget « Horloge 3D du fond animé ». Un widget de modèle a ses propres réglages.</string>
+    <string name="watch_note_widget">Pour ce widget seulement : Flat Clock 3D animé et les autres widgets ne changent pas.</string>
+    <string name="label_dial">Couleur</string>
     <string name="label_hue">Teinte</string>
     <string name="label_sat">Saturation</string>
     <string name="label_val">Luminosité</string>
-    <string name="label_ink">Aiguilles et chiffres</string>
-    <string name="ink_translucent">Translucides</string>
-    <string name="ink_white">Blancs</string>
-    <string name="ink_black">Noirs</string>
+    <string name="label_ink">Couleur, chiffres compris</string>
+    <string name="ink_translucent">Translucide</string>
+    <string name="ink_white">Blanc</string>
+    <string name="ink_black">Noir</string>
     <string name="ink_white_hidden">Cadran trop clair pour le blanc</string>
     <string name="ink_black_hidden">Cadran trop sombre pour le noir</string>
     <string name="label_second">Trotteuse</string>
@@ -123,6 +138,7 @@
         <item>Montserrat</item>
         <item>Bebas</item>
         <item>Playfair</item>
+        <item>Squada</item>
     </string-array>
     <string name="label_digits">Chiffres</string>
     <string name="digits_all">Les 12</string>
@@ -135,7 +151,7 @@
     <string name="label_shine_size">Taille de la brillance</string>
     <string name="label_streak">Trait de brillance</string>
 
-    <string name="wallpaper_note">Ces réglages ne touchent pas au widget, posé sans fond sur votre accueil.</string>
+    <string name="wallpaper_note">Pour Flat Clock 3D animé : l\'image, la place et la taille de la montre sur chaque écran. Les widgets ne changent pas.</string>
     <string name="label_image">Image de fond</string>
     <string name="image_lock">Image de l\'écran de verrouillage</string>
     <string name="image_home">Image de l\'écran d\'accueil</string>
@@ -146,15 +162,20 @@
     <string name="label_screen">Écran</string>
     <string name="screen_lock">Verrouillage</string>
     <string name="screen_home">Accueil</string>
-    <string name="screen_hint">Image, position et taille se règlent pour chaque écran. L\'aperçu montre celui choisi.</string>
+    <string name="screen_hint_lock">Case cochée : la montre s\'affiche sur le verrouillage. Image, position et taille se règlent pour chaque écran.</string>
+    <string name="screen_hint_home">Case cochée : la montre s\'affiche sur l\'accueil. Image, position et taille se règlent pour chaque écran.</string>
+    <string name="watch_on_lock">Montre sur l\'écran de verrouillage</string>
+    <string name="watch_on_home">Montre sur l\'écran d\'accueil</string>
+    <string name="watch_off_lock">Masquée : le verrouillage ne montre que son image.</string>
+    <string name="watch_off_home">Masquée : l\'accueil ne montre que son image. Les widgets restent, y compris l\'invisible.</string>
     <string name="label_position">Position</string>
-    <string name="position_hint">Vous pouvez aussi faire glisser la montre dans l\'aperçu.</string>
+    <string name="position_hint">Ou dans l\'aperçu : un doigt déplace la montre, deux doigts changent sa taille.</string>
     <string name="place_center">Au centre</string>
     <string name="place_top_left">En haut à gauche</string>
     <string name="label_size">Taille</string>
     <string name="label_pos_x">De gauche à droite</string>
     <string name="label_pos_y">De haut en bas</string>
-    <string name="motion_note">Le même sur les deux écrans.</string>
+    <string name="motion_note">Pour Flat Clock 3D animé, le même sur les deux écrans. Les widgets sont fixes.</string>
     <string name="label_motion">Mouvement 3D</string>
     <string name="motion_none">Immobile</string>
     <string name="percent">%1$d\u00A0%%</string>
@@ -169,7 +190,27 @@
 
     <!-- En-tête : nom de l'appli, puis cette ligne ; le symbole ツ est celui de la marque écrite du site. -->
     <string name="app_version">V%1$s \u2013 %2$s \u2013 par %3$s \u30C4</string>
-    <string name="header_desc">Flat Clock 3D, version %1$s du %2$s, par JulienWeb.fr : ouvre le site dans le navigateur</string>
+    <string name="header_desc">Flat Clock 3D, version %1$s du %2$s, par JulienWeb.fr : ouvre l\'article Flat Clock 3D dans le navigateur</string>
+
+    <!-- Tutoriel (GuideActivity). Les noms entre guillemets sont ceux des boutons et des titres : les changer ensemble. -->
+    <string name="guide_link"><u>Tutoriel : installer sa montre</u></string>
+    <string name="guide_link_desc">Tutoriel : installer sa montre. Ouvre une page de l\'appli</string>
+    <string name="guide_title">Installer sa montre</string>
+    <string name="guide_back"><u>Retour aux réglages</u></string>
+    <string name="guide_intro">Deux façons de faire : un widget seul, vite posé, ou Flat Clock 3D animé, en fond d\'écran, avec son widget invisible. La seconde donne la montre en 3D.</string>
+    <string name="guide_widget_title">Le plus rapide : un widget</string>
+    <string name="guide_widget">Appui long sur un endroit vide de l\'accueil, puis Widgets, puis Flat Clock 3D. Choisissez un modèle et glissez-le à sa place.\n\nLe widget est fixe : il ne suit pas les mouvements du téléphone. Un toucher ouvre vos alarmes. Un appui long, puis « Modifier » (le nom change selon le téléphone), ouvre ses réglages.</string>
+    <string name="guide_best_title">L\'idéal : la montre animée</string>
+    <string name="guide_step1_title">1. Mettez-la en fond d\'écran</string>
+    <string name="guide_step1">Dans l\'appli Flat Clock 3D, touchez « Définir comme fond d\'écran » : le bouton est aussi juste en dessous. Android montre un aperçu, puis demande où mettre la montre. Prenez les deux écrans, accueil et verrouillage, si votre téléphone le propose.\n\nPassez bien par l\'appli : les réglages de fond d\'écran de certains téléphones ne montrent pas les fonds animés des autres applis.</string>
+    <string name="guide_step2_title">2. Réglez l\'accueil et l\'écran de veille</string>
+    <string name="guide_step2">Dans les réglages, la partie « Mes écrans » a deux onglets : Verrouillage, l\'écran que vous voyez en sortant de veille, et Accueil. Chacun a son image, sa position et sa taille de montre. La case de chaque onglet affiche ou masque la montre sur cet écran.\n\nPour la placer, le plus simple est le doigt : dans l\'aperçu, en haut des réglages, touchez la montre et glissez-la. L\'aperçu s\'agrandit et donne sa position. Écartez ou rapprochez deux doigts pour changer sa taille.\n\nPar exemple, une grande montre au centre pour le verrouillage, une petite en haut à gauche pour l\'accueil, à côté de vos icônes.</string>
+    <string name="guide_step2_action">Régler les deux écrans</string>
+    <string name="guide_step3_title">3. Ajoutez le widget invisible</string>
+    <string name="guide_step3">Un fond d\'écran ne réagit pas au toucher. Posé sur la montre de l\'accueil, ce widget transparent s\'en charge : un toucher ouvre vos alarmes.\n\nLe téléphone le met à la première place libre, parfois sur un autre écran, et rien n\'y paraît. Appui long à cet endroit pour le glisser sur la montre, puis l\'agrandir.</string>
+    <string name="guide_step4_title">4. Créez l\'horloge de vos rêves</string>
+    <string name="guide_step4">Il n\'y a plus qu\'à jouer avec les réglages : partez d\'un modèle, puis changez la couleur, la police, les chiffres, les reflets ou le mouvement 3D. L\'aperçu suit en direct, votre écran aussi.\n\nElle vous plaît ? « Enregistrer cette montre » la garde en tête des modèles.</string>
+    <string name="guide_step4_action">Choisir un modèle</string>
 
     <!-- À propos. Une seule adresse pour la page de l'appli : le lien d'avis et le texte de partage la reprennent. -->
     <string name="section_about">À propos</string>
@@ -183,6 +224,5 @@
     <string name="share_desc">Partager l\'appli : choisir où envoyer le lien</string>
     <string name="share_text">Flat Clock 3D, une horloge en relief pour Android : %1$s</string>
     <string name="site_name" translatable="false">JulienWeb.fr</string>
-    <string name="site_url" translatable="false">https://julienweb.fr/</string>
     <string name="no_browser">Aucun navigateur pour ouvrir la page.</string>
 </resources>

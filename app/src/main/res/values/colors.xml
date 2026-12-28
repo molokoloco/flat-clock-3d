@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!--
-      Couleurs de l'icône (ic_launcher_*) : on n'y touche pas, l'icône de la fiche Play en dépend.
+      Couleurs de l'icône (ic_launcher_*). icon_ground, dans la teinte du bord du cadran 2013, sert aussi à l'icône de la
+      fiche Play : la changer, c'est relancer tools/gen-icon.py.
     -->
     <color name="ink">#17181C</color>
     <color name="accent">#2456C7</color>
-    <color name="icon_ground">#0C282E</color>
+    <color name="icon_ground">#297F88</color>
 
     <!--
       Écran des réglages et menu du widget, au style de JulienWeb.fr :

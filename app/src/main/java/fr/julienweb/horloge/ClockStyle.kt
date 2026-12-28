@@ -17,7 +17,7 @@ enum class SecondHand(val id: String) { MATCHED("assortie"), RED("rouge"), NONE(
 enum class Digits(val id: String) { ALL("12"), QUARTERS("4"), ROMAN("romains"), NONE("aucun") }
 
 /**
- * Les quatre polices (toutes OFL, voir licenses/). [variation] fixe la graisse des polices variables (sans elle,
+ * Les cinq polices (toutes OFL, voir licenses/). [variation] fixe la graisse des polices variables (sans elle,
  * Montserrat sort en Thin) ; [features] demande à Playfair ses chiffres alignés (les siens sont elzéviriens) ;
  * [scale] compense la largeur et la hauteur des chiffres par rapport à Orbitron.
  */
@@ -31,7 +31,9 @@ enum class ClockFont(
     ORBITRON("orbitron", R.font.orbitron, null, null, 1f),
     MONTSERRAT("montserrat", R.font.montserrat, "'wght' 600", null, 1.04f),
     BEBAS("bebas", R.font.bebas_neue, null, null, 1.34f),
-    PLAYFAIR("playfair", R.font.playfair_display, "'wght' 600", "'lnum' 1", 1.12f);
+    PLAYFAIR("playfair", R.font.playfair_display, "'wght' 600", "'lnum' 1", 1.12f),
+    /** La police des titres de l'appli et de julienweb.fr. */
+    SQUADA("squada", R.font.squada_one, null, null, 1.42f);
 
     fun applyTo(paint: Paint, context: Context) {
         paint.typeface = typeface(context)
@@ -195,17 +197,18 @@ data class ClockStyle(
  * Six montres toutes faites, dans l'ordre de la rangée (qui défile). Un modèle fixe les 10 réglages de la montre et
  * le mouvement 3D ([motion]), jamais l'image du fond ni la place de la montre. La 2013 d'origine
  * en tête, puis Julien, en jaune JulienWeb ; reflet à 50 %, car sur un cadran clair il assombrit le pourtour (à 200 %,
- * le jaune tournait au kaki) ; brillance 56 % et trait 62 %, valeurs réglées à la main. Le Minimal
- * garde son cadran anthracite. Mouvement : 2013 à 100 % ; Julien et Classique à 200 % ; Noir et blanc 80 % ; Minimal 50 % ; Gare 30 %.
- * Le modèle reste coché si l'on bouge ensuite le
- * mouvement.
+ * le jaune tournait au kaki) ; brillance 56 % et trait 62 %, valeurs réglées à la main ; trotteuse
+ * rouge depuis la 3.5 (noire avant). Le Minimal garde son cadran anthracite.
+ * Mouvement : 2013 à 100 % ; Julien et Classique à 200 % ; Noir et blanc 80 % ; Minimal 50 % ; Gare 30 % jusqu'à la 3.4, 60 % depuis la 3.5.
+ * Le modèle reste coché si
+ * l'on bouge ensuite le mouvement.
  */
 enum class Preset(val id: String, val label: Int, val style: ClockStyle, val motion: Int = ClockPrefs.MAX_MOTION) {
     Y2013("2013", R.string.preset_2013, ClockStyle.ORIGINAL_2013, ClockPrefs.DEFAULT_MOTION),
     JULIEN(
         "julien", R.string.preset_julien,
         ClockStyle(
-            ClockStyle.YELLOW, Ink.BLACK, SecondHand.MATCHED, ClockFont.ORBITRON, Digits.ALL, true, 50,
+            ClockStyle.YELLOW, Ink.BLACK, SecondHand.RED, ClockFont.ORBITRON, Digits.ALL, true, 50,
             shine = 56, shineSize = 140, streak = 62,
         ),
     ),
@@ -220,7 +223,7 @@ enum class Preset(val id: String, val label: Int, val style: ClockStyle, val mot
     STATION(
         "gare", R.string.preset_station,
         ClockStyle(Color.rgb(0xF4, 0xF4, 0xF1), Ink.BLACK, SecondHand.RED, ClockFont.BEBAS, Digits.ALL, false, 50),
-        motion = 30,
+        motion = 60,
     ),
     CLASSIC(
         "classique", R.string.preset_classic,
@@ -253,7 +256,8 @@ enum class Placement(val id: String, val size: Int, val x: Int, val y: Int) {
 /**
  * Les deux écrans du fond animé, chacun avec sa place et sa taille de montre (3.1), et son image de fond (3.3).
  * L'accueil garde les clés et le fichier de la 2.1 et de la 3.0 ; le verrouillage a les siens, et tant qu'il n'a pas
- * été réglé, il reprend ceux de l'accueil.
+ * été réglé, il reprend ceux de l'accueil. La montre se masque sur l'un, l'autre ou les deux (3.5) : l'écran garde
+ * alors son image seule. Rendre l'écran à un autre fond demanderait la permission SET_WALLPAPER, et l'appli n'en a aucune.
  *
  * Une image détaillée sur l'écran de verrouillage, une plus sobre sur l'accueil pour bien voir les icônes.
  */
@@ -261,10 +265,15 @@ enum class Screen(
     val id: String, val sizeKey: String, val xKey: String, val yKey: String,
     /** Horodatage de la dernière image choisie pour cet écran, 0 = fond par défaut ; [photoFile] : l'image. */
     val photoKey: String, val photoFile: String,
+    /** Montre affichée sur cet écran ; absent = oui. */
+    val watchKey: String,
 ) {
-    LOCK("verrouillage", "lock_size", "lock_pos_x", "lock_pos", "lock_photo", "fond_verrouillage.jpg"),
+    LOCK("verrouillage", "lock_size", "lock_pos_x", "lock_pos", "lock_photo", "fond_verrouillage.jpg", "lock_watch"),
     HOME("accueil", ClockPrefs.KEY_SIZE, ClockPrefs.KEY_POS_X, ClockPrefs.KEY_POS, ClockPrefs.KEY_PHOTO,
-        ClockPrefs.PHOTO_FILE);
+        ClockPrefs.PHOTO_FILE, "home_watch");
+
+    /** Faux : le fond animé ne dessine que l'image de cet écran. */
+    fun showsWatch(prefs: SharedPreferences) = prefs.getBoolean(watchKey, true)
 
     /** Vrai si cet écran a son propre fond (image ou fond par défaut) ; faux : le verrouillage suit l'accueil. */
     fun ownPhoto(prefs: SharedPreferences) = this == HOME || prefs.contains(photoKey)

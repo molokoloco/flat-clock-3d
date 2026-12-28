@@ -47,6 +47,14 @@
                 android:resource="@xml/shortcuts" />
         </activity>
 
+        <!-- Tutoriel, ouvert depuis les réglages. -->
+        <activity
+            android:name=".GuideActivity"
+            android:exported="false"
+            android:label="@string/guide_title"
+            android:parentActivityName=".MainActivity"
+            android:screenOrientation="portrait" />
+
         <!-- Menu du widget « Horloge 3D » : sa propre tâche, pour ne pas ramener les réglages restés ouverts. -->
         <activity
             android:name=".widget3d.WidgetMenuActivity"

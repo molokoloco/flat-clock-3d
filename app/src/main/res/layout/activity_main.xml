@@ -2,14 +2,16 @@
 <!--
   Les réglages : nom, version et marque en tête, la montre en direct dessous, le panneau qui défile, les deux boutons de
   pose toujours visibles en bas. Les libellés des boutons accolés suivent l'ordre des enum de ClockStyle.kt. Style de JulienWeb.fr.
+  splitMotionEvents="false" : pincement commencé sur l'aperçu, le second doigt lui revient même posé sur le panneau.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/ui_ground"
-    android:orientation="vertical">
+    android:orientation="vertical"
+    android:splitMotionEvents="false">
 
-    <!-- En-tête : tout le bloc se touche et ouvre le site (MainActivity.bindHeader). -->
+    <!-- En-tête : tout le bloc se touche et ouvre l'article Flat Clock 3D (MainActivity.bindHeader). -->
     <LinearLayout
         android:id="@+id/header"
         android:layout_width="match_parent"
@@ -43,12 +45,23 @@
             android:textSize="13sp" />
     </LinearLayout>
 
+    <!-- Personne ne devinait que la montre se place du doigt : dit au-dessus de l'aperçu, avec le nom
+         de l'écran réglé, puis sa place et sa taille pendant le geste. Cachée pour un widget (MainActivity.bindWallpaper). -->
+    <TextView
+        android:id="@+id/preview_hint"
+        style="@style/Note"
+        android:layout_marginHorizontal="@dimen/gutter"
+        android:layout_marginTop="4dp"
+        android:gravity="center_horizontal"
+        android:text="@string/drag_hint_lock"
+        android:textSize="13sp" />
+
     <fr.julienweb.horloge.settings.ClockPreviewView
         android:id="@+id/preview"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginHorizontal="@dimen/gutter"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="6dp"
         android:layout_marginBottom="4dp"
         android:layout_weight="30"
         android:contentDescription="@string/preview_desc" />
@@ -68,11 +81,17 @@
             android:paddingHorizontal="@dimen/gutter"
             android:paddingBottom="28dp">
 
-            <!-- Fond animé ou widget, et le raccourci vers les alarmes. -->
+            <!-- Fond animé ou widget ; comment avoir les deux est dans le tutoriel (GuideActivity). -->
             <TextView
                 style="@style/Note"
                 android:layout_marginTop="8dp"
                 android:text="@string/intro_note" />
+
+            <TextView
+                android:id="@+id/guide"
+                style="@style/Link"
+                android:contentDescription="@string/guide_link_desc"
+                android:text="@string/guide_link" />
 
             <!-- Montre réglée : le fond animé, ou un widget de modèle posé. Remplie par MainActivity.showTargets. -->
             <LinearLayout
@@ -101,16 +120,36 @@
                 </HorizontalScrollView>
             </LinearLayout>
 
+            <!--
+                La page suit l'ordre des gestes : Modèles, Ma montre (cadran, aiguilles, lumière et
+                mouvement, puis l'enregistrer), Mes écrans, Au toucher, À propos. Un réglage va avec ce qu'il change à l'écran.
+
+                Modèles dans un encadré à eux : un modèle remplace les réglages qui suivent, la carte
+                et sa note le disent avant qu'on touche.
+            -->
+            <LinearLayout
+                android:id="@+id/presets_card"
+                style="@style/Card.Strong"
+                android:layout_marginTop="12dp">
+
             <TextView
-                android:layout_marginTop="12dp"
                 style="@style/Section"
+                android:layout_marginTop="14dp"
+                android:paddingHorizontal="@dimen/gutter"
                 android:text="@string/section_presets" />
 
-            <!-- Six modèles : la rangée défile, comme celle des fonds du téléphone. -->
+            <TextView
+                android:id="@+id/presets_note"
+                style="@style/Note"
+                android:paddingHorizontal="@dimen/gutter"
+                android:text="@string/presets_note" />
+
+            <!-- Six modèles : la rangée défile jusqu'au bord de la carte (2 dp, son trait reste entier), comme celle des fonds du téléphone. -->
             <HorizontalScrollView
                 android:id="@+id/presets_scroll"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginHorizontal="2dp"
                 android:layout_marginTop="8dp"
                 android:scrollbars="none">
 
@@ -118,7 +157,8 @@
                     android:id="@+id/presets"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal">
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="8dp">
 
                     <RadioButton style="@style/PresetTile" />
 
@@ -136,7 +176,10 @@
 
             <TextView
                 android:id="@+id/preset_hint"
-                style="@style/Note" />
+                style="@style/Note"
+                android:paddingHorizontal="@dimen/gutter"
+                android:paddingBottom="14dp" />
+            </LinearLayout>
 
             <TextView
                 style="@style/Section"
@@ -146,6 +189,10 @@
                 android:id="@+id/watch_note"
                 style="@style/Note"
                 android:text="@string/watch_note" />
+
+            <TextView
+                style="@style/Group"
+                android:text="@string/group_dial" />
 
             <LinearLayout
                 style="@style/Row">
@@ -170,6 +217,7 @@
                 android:id="@+id/dial_row2"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:baselineAligned="false"
                 android:orientation="horizontal">
 
                 <RadioButton
@@ -181,10 +229,11 @@
                     android:background="@drawable/dial_other"
                     android:button="@null"
                     android:gravity="center"
+                    android:paddingHorizontal="10dp"
                     android:saveEnabled="false"
                     android:text="@string/dial_other"
                     android:textColor="@color/ui_ink"
-                    android:textSize="14sp" />
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <LinearLayout
@@ -224,6 +273,84 @@
                     android:id="@+id/val_bar"
                     style="@style/Slider.Color" />
             </LinearLayout>
+
+            <LinearLayout
+                style="@style/Row">
+
+                <TextView
+                    style="@style/Label"
+                    android:text="@string/label_digits" />
+            </LinearLayout>
+
+            <RadioGroup
+                android:id="@+id/digits"
+                style="@style/Segment">
+
+                <RadioButton
+                    style="@style/Segment.Option"
+                    android:text="@string/digits_all" />
+
+                <RadioButton
+                    style="@style/Segment.Option"
+                    android:text="@string/digits_quarters" />
+
+                <RadioButton
+                    style="@style/Segment.Option"
+                    android:text="@string/digits_roman" />
+
+                <RadioButton
+                    style="@style/Segment.Option"
+                    android:text="@string/digits_none" />
+            </RadioGroup>
+
+            <LinearLayout
+                style="@style/Row">
+
+                <TextView
+                    style="@style/Label"
+                    android:text="@string/label_font" />
+            </LinearLayout>
+
+            <RadioGroup
+                android:id="@+id/font"
+                style="@style/Segment">
+
+                <RadioButton
+                    style="@style/Segment.Option"
+                    android:textSize="12sp" />
+
+                <RadioButton
+                    style="@style/Segment.Option"
+                    android:textSize="12sp" />
+
+                <RadioButton
+                    style="@style/Segment.Option"
+                    android:textSize="12sp" />
+
+                <RadioButton
+                    style="@style/Segment.Option"
+                    android:textSize="12sp" />
+
+                <RadioButton
+                    style="@style/Segment.Option"
+                    android:textSize="12sp" />
+            </RadioGroup>
+
+            <Switch
+                android:id="@+id/date"
+                style="@style/Text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:minHeight="@dimen/touch"
+                android:saveEnabled="false"
+                android:text="@string/label_date"
+                android:textColor="@color/ui_ink"
+                android:textSize="16sp" />
+
+            <TextView
+                style="@style/Group"
+                android:text="@string/group_hands" />
 
             <LinearLayout
                 style="@style/Row">
@@ -281,71 +408,10 @@
                     android:text="@string/second_none" />
             </RadioGroup>
 
-            <LinearLayout
-                style="@style/Row">
-
-                <TextView
-                    style="@style/Label"
-                    android:text="@string/label_font" />
-            </LinearLayout>
-
-            <RadioGroup
-                android:id="@+id/font"
-                style="@style/Segment">
-
-                <RadioButton
-                    style="@style/Segment.Option" />
-
-                <RadioButton
-                    style="@style/Segment.Option" />
-
-                <RadioButton
-                    style="@style/Segment.Option" />
-
-                <RadioButton
-                    style="@style/Segment.Option" />
-            </RadioGroup>
-
-            <LinearLayout
-                style="@style/Row">
-
-                <TextView
-                    style="@style/Label"
-                    android:text="@string/label_digits" />
-            </LinearLayout>
-
-            <RadioGroup
-                android:id="@+id/digits"
-                style="@style/Segment">
-
-                <RadioButton
-                    style="@style/Segment.Option"
-                    android:text="@string/digits_all" />
-
-                <RadioButton
-                    style="@style/Segment.Option"
-                    android:text="@string/digits_quarters" />
-
-                <RadioButton
-                    style="@style/Segment.Option"
-                    android:text="@string/digits_roman" />
-
-                <RadioButton
-                    style="@style/Segment.Option"
-                    android:text="@string/digits_none" />
-            </RadioGroup>
-
-            <Switch
-                android:id="@+id/date"
-                style="@style/Text"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:minHeight="@dimen/touch"
-                android:saveEnabled="false"
-                android:text="@string/label_date"
-                android:textColor="@color/ui_ink"
-                android:textSize="16sp" />
+            <TextView
+                android:id="@+id/light_title"
+                style="@style/Group"
+                android:text="@string/group_light" />
 
             <LinearLayout
                 style="@style/Row"
@@ -415,6 +481,74 @@
                 android:id="@+id/streak_bar"
                 style="@style/Slider" />
 
+            <!-- Avec les autres réglages d'allure ; caché pour un widget, qui est fixe. -->
+            <LinearLayout
+                android:id="@+id/motion_group"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    style="@style/Row"
+                    android:layout_marginTop="8dp">
+
+                    <TextView
+                        style="@style/Label"
+                        android:text="@string/label_motion" />
+
+                    <TextView
+                        android:id="@+id/motion_value"
+                        style="@style/Value" />
+                </LinearLayout>
+
+                <SeekBar
+                    android:id="@+id/motion_bar"
+                    style="@style/Slider" />
+
+                <TextView
+                    style="@style/Note"
+                    android:text="@string/motion_note" />
+            </LinearLayout>
+
+            <!-- Mes montres : enregistrées, elles passent en tête de la rangée des modèles. -->
+            <TextView
+                style="@style/Group"
+                android:text="@string/group_save" />
+
+            <TextView
+                style="@style/Note"
+                android:text="@string/mine_note" />
+
+            <Button
+                android:id="@+id/save_watch"
+                style="@style/ActionButton.Secondary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/save_watch" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/export_watches"
+                    style="@style/ActionButton.Secondary"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="@string/export_watches" />
+
+                <Button
+                    android:id="@+id/import_watches"
+                    style="@style/ActionButton.Secondary"
+                    android:layout_width="0dp"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:text="@string/import_watches" />
+            </LinearLayout>
+
             <!-- Fond animé seul : caché quand on règle la montre d'un widget. -->
             <LinearLayout
                 android:id="@+id/wallpaper_group"
@@ -432,26 +566,64 @@
 
             <!--
                 Réglages propres à chaque écran, image comprise (3.3) : les onglets de la carte disent lequel.
-                Mouvement 3D, commun, reste dehors.
             -->
             <LinearLayout
                 style="@style/Card">
 
-                <RadioGroup
-                    android:id="@+id/screen"
+                <!--
+                    Une case par onglet : montre affichée ou non sur cet écran. Par-dessus les onglets,
+                    car un RadioGroup ne gère que ses enfants directs.
+                -->
+                <FrameLayout
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:contentDescription="@string/label_screen"
-                    android:orientation="horizontal">
+                    android:layout_height="wrap_content">
 
-                    <RadioButton
-                        style="@style/Tab"
-                        android:text="@string/screen_lock" />
+                    <RadioGroup
+                        android:id="@+id/screen"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:baselineAligned="false"
+                        android:contentDescription="@string/label_screen"
+                        android:orientation="horizontal">
 
-                    <RadioButton
-                        style="@style/Tab"
-                        android:text="@string/screen_home" />
-                </RadioGroup>
+                        <RadioButton
+                            style="@style/Tab"
+                            android:text="@string/screen_lock" />
+
+                        <RadioButton
+                            style="@style/Tab"
+                            android:text="@string/screen_home" />
+                    </RadioGroup>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:baselineAligned="false"
+                        android:orientation="horizontal">
+
+                        <FrameLayout
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1">
+
+                            <CheckBox
+                                android:id="@+id/watch_lock"
+                                style="@style/TabCheck"
+                                android:contentDescription="@string/watch_on_lock" />
+                        </FrameLayout>
+
+                        <FrameLayout
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1">
+
+                            <CheckBox
+                                android:id="@+id/watch_home"
+                                style="@style/TabCheck"
+                                android:contentDescription="@string/watch_on_home" />
+                        </FrameLayout>
+                    </LinearLayout>
+                </FrameLayout>
 
                 <View
                     android:layout_width="match_parent"
@@ -461,10 +633,13 @@
                 <LinearLayout
                     style="@style/CardBody">
 
+                    <!-- Montre masquée : la note le dit à la place. -->
                     <TextView
+                        android:id="@+id/screen_hint"
+                        android:accessibilityLiveRegion="polite"
                         style="@style/Note"
                         android:layout_marginTop="12dp"
-                        android:text="@string/screen_hint" />
+                        android:text="@string/screen_hint_lock" />
 
                     <!-- Nom et note suivent l'onglet : l'image de quel écran, et si le verrouillage reprend celle
                          de l'accueil (MainActivity.bindWallpaper). -->
@@ -528,143 +703,102 @@
                             android:orientation="horizontal" />
                     </HorizontalScrollView>
 
+                    <!-- Place et taille : cachées avec la montre. -->
                     <LinearLayout
-                        style="@style/Row">
+                        android:id="@+id/spot_group"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <LinearLayout
+                            style="@style/Row">
+
+                            <TextView
+                                style="@style/Label"
+                                android:text="@string/label_position" />
+                        </LinearLayout>
+
+                        <RadioGroup
+                            android:id="@+id/placement"
+                            style="@style/Segment.InCard">
+
+                            <RadioButton
+                                style="@style/Segment.Option"
+                                android:text="@string/place_center" />
+
+                            <RadioButton
+                                style="@style/Segment.Option"
+                                android:text="@string/place_top_left" />
+                        </RadioGroup>
 
                         <TextView
-                            style="@style/Label"
-                            android:text="@string/label_position" />
+                            style="@style/Note"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/position_hint" />
+
+                        <LinearLayout
+                            style="@style/Row">
+
+                            <TextView
+                                style="@style/Label"
+                                android:text="@string/label_pos_x" />
+
+                            <TextView
+                                android:id="@+id/pos_x_value"
+                                style="@style/Value" />
+                        </LinearLayout>
+
+                        <SeekBar
+                            android:id="@+id/pos_x_bar"
+                            style="@style/Slider" />
+
+                        <LinearLayout
+                            style="@style/Row"
+                            android:layout_marginTop="8dp">
+
+                            <TextView
+                                style="@style/Label"
+                                android:text="@string/label_pos_y" />
+
+                            <TextView
+                                android:id="@+id/pos_value"
+                                style="@style/Value" />
+                        </LinearLayout>
+
+                        <SeekBar
+                            android:id="@+id/pos_bar"
+                            style="@style/Slider" />
+
+                        <LinearLayout
+                            style="@style/Row"
+                            android:layout_marginTop="8dp">
+
+                            <TextView
+                                style="@style/Label"
+                                android:text="@string/label_size" />
+
+                            <TextView
+                                android:id="@+id/size_value"
+                                style="@style/Value" />
+                        </LinearLayout>
+
+                        <SeekBar
+                            android:id="@+id/size_bar"
+                            style="@style/Slider" />
                     </LinearLayout>
-
-                    <RadioGroup
-                        android:id="@+id/placement"
-                        style="@style/Segment.InCard">
-
-                        <RadioButton
-                            style="@style/Segment.Option"
-                            android:text="@string/place_center" />
-
-                        <RadioButton
-                            style="@style/Segment.Option"
-                            android:text="@string/place_top_left" />
-                    </RadioGroup>
-
-                    <TextView
-                        style="@style/Note"
-                        android:layout_marginTop="8dp"
-                        android:text="@string/position_hint" />
-
-                    <LinearLayout
-                        style="@style/Row">
-
-                        <TextView
-                            style="@style/Label"
-                            android:text="@string/label_pos_x" />
-
-                        <TextView
-                            android:id="@+id/pos_x_value"
-                            style="@style/Value" />
-                    </LinearLayout>
-
-                    <SeekBar
-                        android:id="@+id/pos_x_bar"
-                        style="@style/Slider" />
-
-                    <LinearLayout
-                        style="@style/Row"
-                        android:layout_marginTop="8dp">
-
-                        <TextView
-                            style="@style/Label"
-                            android:text="@string/label_pos_y" />
-
-                        <TextView
-                            android:id="@+id/pos_value"
-                            style="@style/Value" />
-                    </LinearLayout>
-
-                    <SeekBar
-                        android:id="@+id/pos_bar"
-                        style="@style/Slider" />
-
-                    <LinearLayout
-                        style="@style/Row"
-                        android:layout_marginTop="8dp">
-
-                        <TextView
-                            style="@style/Label"
-                            android:text="@string/label_size" />
-
-                        <TextView
-                            android:id="@+id/size_value"
-                            style="@style/Value" />
-                    </LinearLayout>
-
-                    <SeekBar
-                        android:id="@+id/size_bar"
-                        style="@style/Slider" />
                 </LinearLayout>
             </LinearLayout>
 
-            <LinearLayout
-                style="@style/Row">
-
-                <TextView
-                    style="@style/Label"
-                    android:text="@string/label_motion" />
-
-                <TextView
-                    android:id="@+id/motion_value"
-                    style="@style/Value" />
             </LinearLayout>
 
-            <SeekBar
-                android:id="@+id/motion_bar"
-                style="@style/Slider" />
-
-            <TextView
-                style="@style/Note"
-                android:text="@string/motion_note" />
-            </LinearLayout>
-
-            <!-- Mes montres : enregistrées, elles passent en tête de la rangée des modèles. -->
+            <!-- Au toucher : un fond d'écran n'y réagit pas, les widgets si. Appli des alarmes et widget invisible ensemble. -->
             <TextView
                 style="@style/Section"
-                android:text="@string/section_mine" />
+                android:text="@string/section_touch" />
 
             <TextView
                 style="@style/Note"
-                android:text="@string/mine_note" />
-
-            <Button
-                android:id="@+id/save_watch"
-                style="@style/ActionButton.Secondary"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="@string/save_watch" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:orientation="horizontal">
-
-                <Button
-                    android:id="@+id/export_watches"
-                    style="@style/ActionButton.Secondary"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:text="@string/export_watches" />
-
-                <Button
-                    android:id="@+id/import_watches"
-                    style="@style/ActionButton.Secondary"
-                    android:layout_width="0dp"
-                    android:layout_marginStart="10dp"
-                    android:layout_weight="1"
-                    android:text="@string/import_watches" />
-            </LinearLayout>
+                android:text="@string/touch_note" />
 
             <!-- Seulement si le téléphone a plusieurs applis Horloge (MainActivity.showClocks). -->
             <LinearLayout
@@ -675,12 +809,8 @@
                 android:visibility="gone">
 
                 <TextView
-                    style="@style/Section"
-                    android:text="@string/section_alarms" />
-
-                <TextView
-                    style="@style/Note"
-                    android:text="@string/alarms_note" />
+                    style="@style/Group"
+                    android:text="@string/alarm_app" />
 
                 <RadioGroup
                     android:id="@+id/alarm_app"
@@ -689,7 +819,7 @@
             </LinearLayout>
 
             <TextView
-                style="@style/Section"
+                style="@style/Group"
                 android:text="@string/menu_zone_label" />
 
             <TextView
@@ -704,11 +834,18 @@
                 android:layout_marginTop="12dp"
                 android:text="@string/add_menu_zone" />
 
-            <!-- À propos : avis sur la page de l'appli, note Play, partage, confidentialité. Rien ne s'envoie
+            <!-- À propos : tutoriel, avis sur la page de l'appli, note Play, partage, confidentialité. Rien ne s'envoie
                  depuis l'appli : navigateur, Play Store ou sélecteur d'Android (MainActivity.bindAbout). -->
             <TextView
                 style="@style/Section"
                 android:text="@string/section_about" />
+
+            <!-- Le tutoriel, répété ici : on lit rarement le début. -->
+            <TextView
+                android:id="@+id/guide_again"
+                style="@style/Link"
+                android:contentDescription="@string/guide_link_desc"
+                android:text="@string/guide_link" />
 
             <!-- Quatre liens pareils : l'avis en bouton détonnait, la note le présente. -->
             <TextView

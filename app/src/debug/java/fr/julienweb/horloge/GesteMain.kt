@@ -7,56 +7,45 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.os.Looper
 import fr.julienweb.horloge.wallpaper.FlatClockRenderer
+import fr.julienweb.horloge.wallpaper.TiltModel
 import java.io.File
 import java.util.Calendar
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.exp
-import kotlin.math.pow
+import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
  * Les six modèles penchés par le même geste de main, chacun à sa force (`Preset.motion`), pour juger d'un coup d'œil
- * si un modèle bouge trop ou trop peu (Gare à 30 %) :
+ * si un modèle bouge trop ou trop peu (Gare : 30 % jusqu'à la 3.4, 60 % ensuite) :
  *
  *     adb shell CLASSPATH=/data/local/tmp/flatclock.apk app_process / fr.julienweb.horloge.GesteMain <dossier> [secondes] [i/s] [case]
  *
  * Défauts : 10 s, 30 i/s, cases de 360 px (grille 3 x 2, 1080 x 840). Le geste : téléphone immobile 0,5 s, puis
  * tangage ±12° et roulis ±15° (deux sinus) dont
- * l'amplitude monte en 1,5 s. Chaque case refait le calcul de `TiltTracker` : base qui suit le téléphone en 4 s, gain
- * et angle max de la force, zone morte de 0,4°, amorti de 2013 à 60 Hz. Sous chaque montre : nom, force, angle
+ * l'amplitude monte en 1,5 s. Chaque case fait tourner le vrai calcul du fond animé (`TiltModel`), à la force du modèle. Sous chaque montre : nom, force, angle
  * affiché le plus grand depuis le début. Images JPEG 90 `f0000.jpg`… ; ffmpeg -framerate 30 -i f%04d.jpg.
  */
 object GesteMain {
-    private const val GAIN = 0.6
-    private const val MAX_DEG = 20.0
-    private const val BOOST = 1.5
-    private const val REACH = 0.45
-    private const val BASELINE_TAU = 4.0
-    private const val DAMPING = 0.1
-    private const val DEADBAND = 0.4
-
-    /** Le calcul de TiltTracker pour une force, nourri par un téléphone simulé à 60 Hz. */
-    private class Suivi(val force: Double) {
-        val gain = GAIN * (if (force <= 1) force else 1 + BOOST * (force - 1))
-        val maxDeg = if (force <= 1) MAX_DEG else MAX_DEG * (1 + REACH * (force - 1))
-        var basePitch = 0.0; var baseRoll = 0.0
-        var targetX = 0.0; var targetY = 0.0
-        var curX = 0.0; var curY = 0.0
+    /** [TiltModel] à une force, nourri par un téléphone simulé à 60 Hz, tenu à 50° de tangage. */
+    private class Suivi(force: Double) {
+        val model = TiltModel().apply { this.force = force; begin(wake = false) }
+        val gain get() = model.gain
+        val maxDeg get() = model.maxDeg
+        val curX get() = model.curX
+        val curY get() = model.curY
         var pic = 0.0
+        private var time = 0.0
 
         fun step(pitch: Double, roll: Double, dt: Double) {
-            val a = 1 - exp(-dt / BASELINE_TAU)
-            basePitch += (pitch - basePitch) * a
-            baseRoll += (roll - baseRoll) * a
-            val x = (gain * (pitch - basePitch)).coerceIn(-maxDeg, maxDeg)
-            val y = (gain * (roll - baseRoll)).coerceIn(-maxDeg, maxDeg)
-            if (abs(x - targetX) > DEADBAND || abs(y - targetY) > DEADBAND) { targetX = x; targetY = y }
-            val d = 1 - (1 - DAMPING).pow(dt * 60)
-            curX += (targetX - curX) * d
-            curY += (targetY - curY) * d
+            time += dt
+            val nanos = (time * 1e9).toLong()
+            val p = Math.toRadians(50 + pitch)
+            val r = Math.toRadians(roll)
+            model.sense(9.81 * sin(r), 9.81 * cos(r) * sin(p), 9.81 * cos(r) * cos(p), nanos)
+            model.step(nanos)
             pic = maxOf(pic, abs(curX), abs(curY))
         }
     }

@@ -298,6 +298,9 @@ class FlatClockRenderer(private val context: Context) {
     /** Fondu d'une image de fond à l'autre ([setPhoto] avec fade), de 0 (l'ancienne) à 1 (la nouvelle, l'ordinaire). */
     var photoMix = 1f
 
+    /** Opacité de la montre et de son ombre dans [draw] : elle apparaît en fondu quand elle change de place. */
+    var watchAlpha = 1f
+
     /**
      * Image de fond à dessiner, nulle ou absente = fond rayé ; [fade] : passer de l'ancienne à la nouvelle au rythme de
      * [photoMix]. Vrai si l'image change.
@@ -350,7 +353,11 @@ class FlatClockRenderer(private val context: Context) {
             fadeFrom = null
             canvas.drawBitmap(background(photoKey), 0f, 0f, bitmapPaint)
         }
+        val a = (watchAlpha.coerceIn(0f, 1f) * 255).roundToInt()
+        if (a == 0) return
+        val layer = if (a < 255) canvas.saveLayerAlpha(0f, 0f, width.toFloat(), height.toFloat(), a) else -1
         drawWatch(canvas, rx, ry, now)
+        if (layer >= 0) canvas.restoreToCount(layer)
     }
 
     /** L'horloge et son ombre, sans le fond (l'aperçu des réglages a le sien). */

@@ -4,7 +4,6 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -18,6 +17,7 @@ import android.provider.MediaStore
 import android.text.Editable
 import android.text.InputFilter
 import android.text.InputType
+import android.text.Layout
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.TextPaint
@@ -28,9 +28,10 @@ import android.text.style.UnderlineSpan
 import android.util.TypedValue
 import android.view.View
 import android.view.ViewGroup
-import android.view.WindowInsets
+import android.view.accessibility.AccessibilityNodeInfo
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
@@ -43,6 +44,8 @@ import android.widget.SeekBar
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import fr.julienweb.horloge.settings.ClockFontSpan
 import fr.julienweb.horloge.settings.ClockPreviewView
 import fr.julienweb.horloge.settings.MyWatches
@@ -121,6 +124,9 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.set_wallpaper).setOnClickListener { WallpaperPicker.open(this) }
         findViewById<Button>(R.id.add_widget3d).setOnClickListener { requestPin(Clock3dWidgetProvider::class.java) }
         findViewById<Button>(R.id.add_menu_zone).setOnClickListener { requestPin(MenuZoneWidgetProvider::class.java) }
+        for (id in intArrayOf(R.id.guide, R.id.guide_again)) {
+            findViewById<View>(id).setOnClickListener { startActivity(Intent(this, GuideActivity::class.java)) }
+        }
         bindAbout()
         bindHeader()
         fitWords(findViewById(R.id.panel))
@@ -147,7 +153,8 @@ class MainActivity : Activity() {
         }
         findViewById<View>(R.id.header).apply {
             contentDescription = getString(R.string.header_desc, BuildConfig.VERSION_NAME, BuildConfig.BUILD_DATE)
-            setOnClickListener { openUrl(R.string.site_url) }
+            // L'article Flat Clock 3D, pas l'accueil du site.
+            setOnClickListener { openUrl(R.string.product_url) }
         }
     }
 
@@ -177,7 +184,7 @@ class MainActivity : Activity() {
     }
 
     /**
-     * Pages en ligne (règles de confidentialité, exigées par Google Play ; page de l'appli ; site de JulienWeb) : le
+     * Pages en ligne (règles de confidentialité, exigées par Google Play ; article Flat Clock 3D, page de l'appli) : le
      * navigateur les ouvre, l'appli reste sans permission Internet.
      */
     private fun openUrl(url: Int) = openUri(getString(url))
@@ -187,20 +194,6 @@ class MainActivity : Activity() {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(uri)))
         } catch (_: ActivityNotFoundException) {
             Toast.makeText(this, R.string.no_browser, Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    /**
-     * Bord à bord, imposé dès `targetSdk 36` (Android 16 ignore `windowOptOutEdgeToEdgeEnforcement`) : la fenêtre
-     * passe sous la barre d'état et la barre de navigation. Le contenu s'en écarte ; son fond (`ground`) reste dessous,
-     * comme l'ancienne couleur des barres.
-     */
-    private fun fitSystemBars() {
-        val root = findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
-        root.setOnApplyWindowInsetsListener { v, insets ->
-            val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
-            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            WindowInsets.CONSUMED
         }
     }
 
@@ -218,6 +211,12 @@ class MainActivity : Activity() {
         preview.motion = prefs.getInt(ClockPrefs.KEY_MOTION, ClockPrefs.DEFAULT_MOTION)
         showTargets()
         showClocks()
+        // Enregistrée depuis les réglages ouverts par le tutoriel : cet écran-ci ne doit pas l'effacer en écrivant sa liste.
+        val known = MyWatches.load(this)
+        if (known != mine) {
+            mine = known
+            showMine()
+        }
         show(loadTarget())
         loadPhoto()
         preview.start()
@@ -251,10 +250,27 @@ class MainActivity : Activity() {
         when (intent?.action) {
             ACTION_WALLPAPER -> WallpaperPicker.open(this)
             ACTION_WIDGET3D -> requestPin(Clock3dWidgetProvider::class.java)
-            ACTION_PHOTO -> {
-                val scroll = findViewById<ScrollView>(R.id.panel)
-                scroll.post { scroll.scrollTo(0, findViewById<View>(R.id.wallpaper_group).top) }
-            }
+            ACTION_PHOTO -> reveal(R.id.wallpaper_group)
+            ACTION_MODELS -> reveal(R.id.presets_card)
+        }
+    }
+
+    /** Amène une partie du panneau en haut, et TalkBack sur son titre. Si la page a changé (retour d'un widget au fond animé), après sa mise en place. */
+    private fun reveal(id: Int) {
+        val scroll = findViewById<ScrollView>(R.id.panel)
+        val part = findViewById<ViewGroup>(id)
+        fun go() {
+            scroll.scrollTo(0, part.top)
+            part.getChildAt(0).performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)
+        }
+        scroll.post {
+            if (!scroll.isLayoutRequested) go()
+            else scroll.addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
+                override fun onLayoutChange(v: View, l: Int, t: Int, r: Int, b: Int, ol: Int, ot: Int, or: Int, ob: Int) {
+                    v.removeOnLayoutChangeListener(this)
+                    v.post { go() }
+                }
+            })
         }
     }
 
@@ -267,9 +283,15 @@ class MainActivity : Activity() {
         refreshers.forEach { it() }
     }
 
+    /** Réglage en cours : montré, même si la montre est masquée sur l'écran réglé. */
+    private fun tryOut(s: ClockStyle) {
+        show(s)
+        preview.peek()
+    }
+
     /** Choisit un réglage : montré, enregistré, et reporté sur le widget. */
     private fun choose(s: ClockStyle) {
-        show(s)
+        tryOut(s)
         if (target == PlacedWidgets.MAIN) s.save(prefs) else PlacedWidgets.save(this, target, s)
         Clock3dWidgetProvider.refreshSoon(this, target)
     }
@@ -281,7 +303,7 @@ class MainActivity : Activity() {
      * celui de Xiaomi (adresse `flatclock:`), un raccourci du fond animé ; null : garder celle en cours.
      */
     private fun targetOf(intent: Intent): Int? = when (intent.action) {
-        ACTION_WALLPAPER, ACTION_PHOTO, ACTION_WIDGET3D -> PlacedWidgets.MAIN
+        ACTION_WALLPAPER, ACTION_PHOTO, ACTION_WIDGET3D, ACTION_MODELS -> PlacedWidgets.MAIN
         ACTION_WATCH, AppWidgetManager.ACTION_APPWIDGET_CONFIGURE, Intent.ACTION_VIEW -> {
             val asked = intent.data?.takeIf { it.isHierarchical }?.getQueryParameter(PlacedWidgets.PARAM_ID)?.toIntOrNull()
                 ?: intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, PlacedWidgets.MAIN)
@@ -322,8 +344,12 @@ class MainActivity : Activity() {
         fun visible(id: Int, yes: Boolean) { findViewById<View>(id).visibility = if (yes) View.VISIBLE else View.GONE }
         visible(R.id.target_group, placed.isNotEmpty())
         visible(R.id.wallpaper_group, main)
+        visible(R.id.motion_group, main)
+        visible(R.id.preview_hint, main)
+        findViewById<TextView>(R.id.light_title).setText(if (main) R.string.group_light else R.string.group_light_widget)
         visible(R.id.actions, main)
         preview.movable = main
+        findViewById<TextView>(R.id.presets_note).setText(if (main) R.string.presets_note else R.string.presets_note_widget)
         findViewById<TextView>(R.id.watch_note).setText(if (main) R.string.watch_note else R.string.watch_note_widget)
 
         val group = findViewById<RadioGroup>(R.id.targets)
@@ -427,7 +453,8 @@ class MainActivity : Activity() {
         val scroll = findViewById<HorizontalScrollView>(R.id.presets_scroll)
         scroll.post {
             val tile = activeMine()?.let { mineTiles[mine.indexOf(it)] } ?: style.preset?.let { tiles[it.ordinal] } ?: return@post
-            if (tile.right > scroll.width) scroll.scrollTo(tile.right - scroll.width, 0)
+            val end = tile.right + group.paddingRight
+            if (end > scroll.width) scroll.scrollTo(end - scroll.width, 0)
         }
         // Vignettes dessinées par le vrai moteur, à 10 h 08 (pose des horlogers), hors du fil principal.
         for ((i, preset) in Preset.entries.withIndex()) drawTile(tiles[i], preset.style)
@@ -641,6 +668,8 @@ class MainActivity : Activity() {
                 scroll.post { scroll.smoothScrollTo(mineTiles.getOrNull(mine.indexOf(only))?.left ?: 0, 0) }
             }
             toast(when {
+                only != null && onScreen && !preview.shown ->
+                    getString(if (n > 0) R.string.import_one_off else R.string.import_known_off, only.name)
                 only != null && onScreen -> getString(if (n > 0) R.string.import_one else R.string.import_known, only.name)
                 only != null -> getString(R.string.import_widget, only.name)
                 n > 0 -> resources.getQuantityString(R.plurals.imported, n, n)
@@ -674,35 +703,38 @@ class MainActivity : Activity() {
 
         // Chaque police se présente avec ses propres chiffres.
         val names = resources.getStringArray(R.array.font_names)
-        val sample = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 20f, resources.displayMetrics)
         ClockFont.entries.forEachIndexed { i, f ->
             val text = SpannableString(getString(R.string.font_sample) + "\n" + names[i])
             text.setSpan(
-                ClockFontSpan(this, f, sample), 0, text.indexOf('\n'), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+                ClockFontSpan(this, f, FONT_SAMPLE), 0, text.indexOf('\n'), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
             )
-            (font.getChildAt(i) as RadioButton).text = text
+            (font.getChildAt(i) as RadioButton).apply {
+                this.text = text
+                contentDescription = names[i] // TalkBack lit « Orbitron », pas « 1234 Orbitron »
+            }
         }
 
         val date = findViewById<Switch>(R.id.date)
-        date.setOnClickListener { choose(style.copy(date = date.isChecked)) }
+        // Pas un clic : le pouce glissé bascule l'interrupteur sans cliquer.
+        date.setOnCheckedChangeListener { _, on -> if (on != style.date) choose(style.copy(date = on)) }
         refreshers += { date.isChecked = style.date }
 
         slider(
             R.id.glass_bar, R.id.glass_value, R.string.label_glass, 0..ClockStyle.GLASS_MAX, get = { style.glass }, text = ::percent,
-            live = { show(style.copy(glass = it)) }, commit = { choose(style.copy(glass = it)) },
+            live = { tryOut(style.copy(glass = it)) }, commit = { choose(style.copy(glass = it)) },
         )
         slider(
             R.id.shine_bar, R.id.shine_value, R.string.label_shine, 0..100, get = { style.shine }, text = ::percent,
-            live = { show(style.copy(shine = it)) }, commit = { choose(style.copy(shine = it)) },
+            live = { tryOut(style.copy(shine = it)) }, commit = { choose(style.copy(shine = it)) },
         )
         slider(
             R.id.shine_size_bar, R.id.shine_size_value, R.string.label_shine_size,
             ClockStyle.SHINE_SIZE_MIN..ClockStyle.SHINE_SIZE_MAX, get = { style.shineSize }, text = ::percent,
-            live = { show(style.copy(shineSize = it)) }, commit = { choose(style.copy(shineSize = it)) },
+            live = { tryOut(style.copy(shineSize = it)) }, commit = { choose(style.copy(shineSize = it)) },
         )
         slider(
             R.id.streak_bar, R.id.streak_value, R.string.label_streak, 0..100, get = { style.streak }, text = ::percent,
-            live = { show(style.copy(streak = it)) }, commit = { choose(style.copy(streak = it)) },
+            live = { tryOut(style.copy(streak = it)) }, commit = { choose(style.copy(streak = it)) },
         )
     }
 
@@ -720,7 +752,10 @@ class MainActivity : Activity() {
             val room = (r - l - b.totalPaddingLeft - b.totalPaddingRight).toFloat()
             if (r - l == oldR - oldL || room <= 0f) return@addOnLayoutChangeListener
             val paint = TextPaint(b.paint).apply { textSize = base }
-            val widest = b.text.split(' ', '\n').maxOf { paint.measureText(it) }
+            // Mesuré avec ses styles : l'échantillon d'une police est plus grand que son nom.
+            val widest = Regex("[^ \n]+").findAll(b.text).maxOfOrNull { w ->
+                Layout.getDesiredWidth(b.text, w.range.first, w.range.last + 1, paint)
+            } ?: 0f
             val size = if (widest > room) base * room / widest else base
             if (size != b.textSize) b.post { b.setTextSize(TypedValue.COMPLEX_UNIT_PX, size) }
         }
@@ -785,7 +820,7 @@ class MainActivity : Activity() {
 
         fun axis(bar: Int, label: Int, range: IntRange, i: Int, unit: Float) = slider(
             bar, 0, label, range, get = { (hsv[i] * unit).roundToInt() }, text = { it.toString() },
-            live = { hsv[i] = it / unit; show(setDial(Color.HSVToColor(hsv))) },
+            live = { hsv[i] = it / unit; tryOut(setDial(Color.HSVToColor(hsv))) },
             commit = { hsv[i] = it / unit; choose(setDial(Color.HSVToColor(hsv))) },
         )
         axis(R.id.hue_bar, R.string.label_hue, 0..359, 0, 1f)
@@ -834,22 +869,55 @@ class MainActivity : Activity() {
         }
         bindPhoneWalls()
 
-        // Écran réglé : image, place et taille sont propres au verrouillage et à l'accueil.
+        // Écran réglé : image, place et taille sont propres au verrouillage et à l'accueil. La case de chaque onglet y affiche
+        // ou masque la montre ; masquée, sa place n'a rien à régler.
         val screens = findViewById<RadioGroup>(R.id.screen)
+        fun edit(s: Screen) {
+            editing = s
+            ui.edit().putString("ecran", s.id).apply()
+            showSpot()
+            loadPhoto()
+            refreshers.forEach { it() }
+            preview.glimpse()
+        }
         Screen.entries.forEachIndexed { i, s ->
-            screens.getChildAt(i).apply {
-                tag = "ecran:${s.id}"
-                setOnClickListener {
-                    editing = s
-                    ui.edit().putString("ecran", s.id).apply()
-                    showSpot()
-                    loadPhoto()
-                    refreshers.forEach { it() }
-                    preview.glimpse()
+            val tab = screens.getChildAt(i)
+            tab.tag = "ecran:${s.id}"
+            tab.setOnClickListener { edit(s) }
+            val box = findViewById<CheckBox>(if (s == Screen.LOCK) R.id.watch_lock else R.id.watch_home)
+            box.setOnCheckedChangeListener { _, on ->
+                if (on != s.showsWatch(prefs)) {
+                    prefs.edit().putBoolean(s.watchKey, on).apply()
+                    // Son onglet s'ouvre aussi : l'aperçu montre ce qui vient de changer.
+                    edit(s)
                 }
+            }
+            refreshers += {
+                val shows = s.showsWatch(prefs)
+                box.isChecked = shows
+                tab.isActivated = !shows
             }
         }
         refreshers += { screens.check(screens.getChildAt(Screen.entries.indexOf(editing)).id) }
+
+        val hint = findViewById<TextView>(R.id.screen_hint)
+        val spotGroup = findViewById<View>(R.id.spot_group)
+        refreshers += {
+            val shows = editing.showsWatch(prefs)
+            val text = getString(
+                when {
+                    shows -> if (editing == Screen.LOCK) R.string.screen_hint_lock else R.string.screen_hint_home
+                    editing == Screen.LOCK -> R.string.watch_off_lock
+                    else -> R.string.watch_off_home
+                }
+            )
+            // Lue par TalkBack quand elle change (accessibilityLiveRegion) : ne pas la reposer à chaque réglage.
+            if (hint.text.toString() != text) hint.text = text
+            showCaption()
+            spotGroup.visibility = if (shows) View.VISIBLE else View.GONE
+            preview.shown = shows || target != PlacedWidgets.MAIN
+            preview.contentDescription = getString(if (preview.shown) R.string.preview_desc else R.string.preview_desc_off)
+        }
 
         // Emplacements tout faits, curseurs, ou montre déplacée du doigt dans l'aperçu : trois façons, mêmes préférences.
         val places = findViewById<RadioGroup>(R.id.placement)
@@ -875,7 +943,12 @@ class MainActivity : Activity() {
             }
             if (now < 0) places.clearCheck() else places.check(places.getChildAt(now).id)
         }
-        preview.onMoved = { x, y -> place(preview.size, x, y) }
+        preview.onMoved = ::place
+        preview.onPlacing = {
+            showCaption()
+            catchBack(preview.placing)
+        }
+        preview.onGrow = ::growPreview
 
         fun bar(bar: Int, value: Int, label: Int, range: IntRange, get: () -> Int, put: (Int) -> Unit,
                 text: (Int) -> String, live: (Int) -> Unit, hold: (Boolean) -> Unit) = slider(
@@ -885,7 +958,7 @@ class MainActivity : Activity() {
             hold = hold,
         )
         fun spot() = Spot.load(prefs, editing)
-        bar(R.id.size_bar, R.id.size_value, R.string.label_size, 30..95, { spot().size },
+        bar(R.id.size_bar, R.id.size_value, R.string.label_size, ClockPreviewView.SIZES, { spot().size },
             { spot().copy(size = it).save(prefs, editing) }, ::percent, { preview.size = it }, preview::showScreen)
         bar(R.id.pos_x_bar, R.id.pos_x_value, R.string.label_pos_x, ClockPreviewView.RANGE, { spot().x },
             { spot().copy(x = it).save(prefs, editing) }, ::percent, { preview.posX = it }, preview::showScreen)
@@ -895,7 +968,55 @@ class MainActivity : Activity() {
             { prefs.getInt(ClockPrefs.KEY_MOTION, ClockPrefs.DEFAULT_MOTION) },
             { prefs.edit().putInt(ClockPrefs.KEY_MOTION, it).apply() },
             { if (it == 0) getString(R.string.motion_none) else percent(it) },
-            { preview.motion = it }, preview::showMotion)
+            { preview.motion = it; preview.peek() }, preview::showMotion)
+    }
+
+    /** Au-dessus de l'aperçu : le geste à faire, puis la place et la taille de la montre tant qu'on la tient. */
+    private fun showCaption() {
+        val lock = editing == Screen.LOCK
+        findViewById<TextView>(R.id.preview_hint).text = when {
+            preview.placing -> getString(
+                if (lock) R.string.drag_values_lock else R.string.drag_values_home,
+                preview.posX, preview.posY, preview.size,
+            )
+            editing.showsWatch(prefs) -> getString(if (lock) R.string.drag_hint_lock else R.string.drag_hint_home)
+            else -> getString(if (lock) R.string.drag_off_lock else R.string.drag_off_home)
+        }
+    }
+
+    /** Aperçu agrandi : Retour le referme au lieu de quitter les réglages. */
+    private fun catchBack(on: Boolean) {
+        if (Build.VERSION.SDK_INT < 33 || on == (backCatcher != null)) return
+        if (on) {
+            val catcher = OnBackInvokedCallback { preview.close() }
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, catcher)
+            backCatcher = catcher
+        } else {
+            onBackInvokedDispatcher.unregisterOnBackInvokedCallback(backCatcher as OnBackInvokedCallback)
+            backCatcher = null
+        }
+    }
+    /** Un OnBackInvokedCallback, type absent avant Android 13. */
+    private var backCatcher: Any? = null
+
+    /** Android 12, sans rappel de retour. */
+    @Deprecated("Remplacé par catchBack à partir d'Android 13")
+    override fun onBackPressed() {
+        @Suppress("DEPRECATION")
+        if (preview.placing) preview.close() else super.onBackPressed()
+    }
+
+    /** L'aperçu prend la place du panneau, sans dépasser la hauteur d'un écran entier à sa largeur. */
+    private fun growPreview(t: Float) {
+        val panel = findViewById<View>(R.id.panel)
+        val room = (preview.height + panel.height).toFloat()
+        if (room <= 0f) return
+        val whole = preview.width * preview.screenHeight.toFloat() / preview.screenWidth
+        val goal = (100 * whole / room).coerceIn(PREVIEW_SHARE, 100f)
+        val share = PREVIEW_SHARE + (goal - PREVIEW_SHARE) * t
+        (preview.layoutParams as LinearLayout.LayoutParams).weight = share
+        (panel.layoutParams as LinearLayout.LayoutParams).weight = 100f - share
+        preview.requestLayout()
     }
 
     /** L'aperçu prend la place et la taille de l'écran réglé. */
@@ -935,6 +1056,7 @@ class MainActivity : Activity() {
             override fun onStartTrackingTouch(s: SeekBar) {
                 held = true
                 pending[barId] = { onStopTrackingTouch(s) }
+                preview.held = true
                 hold(true)
             }
             override fun onStopTrackingTouch(s: SeekBar) {
@@ -943,6 +1065,7 @@ class MainActivity : Activity() {
                 pending.remove(barId)
                 commit(s.progress)
                 hold(false)
+                preview.held = false
             }
         })
         refreshers += {
@@ -1080,17 +1203,11 @@ class MainActivity : Activity() {
 
     // ------------------------------------------------------------------ widgets
 
-    private fun requestPin(cls: Class<*>) {
-        val manager = getSystemService(AppWidgetManager::class.java)
-        val provider = ComponentName(this, cls)
-        val asked = manager.isRequestPinAppWidgetSupported &&
-            manager.requestPinAppWidget(provider, null, null)
-        if (!asked) {
-            Toast.makeText(this, R.string.pin_unsupported, Toast.LENGTH_LONG).show()
-        }
-    }
-
     companion object {
+        /** Part de l'aperçu face au panneau, au repos : son `layout_weight` dans activity_main.xml. */
+        private const val PREVIEW_SHARE = 30f
+        /** Chiffres d'une police dans son bouton : 20 sp pour un nom à 12 sp. */
+        private const val FONT_SAMPLE = 20 / 12f
         private const val REQ_PHOTO = 1
         private const val REQ_IMPORT = 2
         private const val REQ_EXPORT = 3
@@ -1104,6 +1221,8 @@ class MainActivity : Activity() {
         const val ACTION_PHOTO = "fr.julienweb.horloge.action.PHOTO"
         /** Réglages d'une montre, avec le numéro du widget en extra. */
         const val ACTION_WATCH = "fr.julienweb.horloge.action.WATCH"
+        /** Rangée des modèles, pour la montre du fond animé (dernière étape du tutoriel). */
+        const val ACTION_MODELS = "fr.julienweb.horloge.action.MODELS"
         const val ACTION_WIDGET3D = "fr.julienweb.horloge.action.WIDGET3D"
     }
 }

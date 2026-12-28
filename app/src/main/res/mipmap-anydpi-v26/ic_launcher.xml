@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Icône « Flat Clock 3D » : l'écusson du widget (tools/gen-icon.py) sur turquoise sombre.
+  Icône « Flat Clock 3D » : la montre 2013 sans date, qui remplit le rond (tools/gen-icon.py), sur turquoise.
   monochrome (icônes à thème) : le cadran vectoriel de la v1, tools/gen-drawables.js.
 -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">

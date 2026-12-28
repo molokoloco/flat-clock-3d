@@ -2,7 +2,7 @@
 
 Une entrée par version, la plus récente en haut. Android 12 au moins, aucune permission demandée.
 
-## 3.5 — à l'examen chez Google Play depuis le 28/12/2026
+## 3.5 — sur Google Play depuis le 28/12/2026
 
 `versionCode` 28
 

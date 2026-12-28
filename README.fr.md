@@ -35,7 +35,8 @@ L'interface de l'appli et les commentaires du code sont en français.
 
 **[Flat Clock 3D sur Google Play](https://play.google.com/store/apps/details?id=fr.julienweb.horloge "Flat Clock 3D sur Google Play : installer l'appli")**, gratuit, Android 12 ou plus récent.
 
-Au 28 décembre 2026, Google Play distribue la version 3.4. La 3.5, celle de ce dépôt, est à l'examen.
+La version 3.5, celle de ce dépôt, est sur Google Play depuis le 28 décembre 2026. L'APK signé est aussi dans la
+[release v3.5](https://github.com/molokoloco/flat-clock-3d/releases/tag/v3.5 "Release v3.5 : APK signé sur GitHub").
 
 La suite est dans le [tutoriel pas à pas](https://julienweb.fr/demo/horloge-3d-android-d1b7sd/tutoriel/ "Tutoriel pas à pas : page sur julienweb.fr, avec captures"), avec des captures. En bref :
 

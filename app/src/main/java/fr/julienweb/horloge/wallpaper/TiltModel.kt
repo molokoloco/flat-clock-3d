@@ -30,10 +30,16 @@ class TiltModel {
          * Au-delà de 100 %, le mouvement est exagéré :
          * par point de force au-dessus de 1, le gain prend 1,5 point de plus et l'angle
          * max 45 % de plus. À 200 % : 2,5 fois le gain de la 2.1 au lieu de 2, et 29° au plus au lieu de 20, que
-         * le 200 % linéaire atteignait dès 17° de téléphone. De 0 à 100 %, rien ne change.
+         * le 200 % linéaire atteignait dès 17° de téléphone.
          */
         const val BOOST = 1.5
         const val REACH = 0.45
+        /**
+         * En dessous de 100 %, le début de l'échelle est resserré :
+         * le gain suit force^0,4. 30 % donne 62 % du mouvement de la 2.1 au lieu de 30, 60 %
+         * en donne 82 ; 0 % reste immobile, 100 % ne change pas.
+         */
+        const val LOW_CURVE = 0.4
 
         /** Retour de face (constante de temps, s) : téléphone tenu immobile, et téléphone qui bouge ([MOVING] °/s). */
         const val TAU_STILL = 1.2
@@ -86,8 +92,8 @@ class TiltModel {
     /** Réglage « Force du mouvement 3D » : 1 = la 2.1, 0 = écusson immobile. */
     var force = 1.0
 
-    /** Gain et angle max à la force choisie, exagérés au-delà de 1 ([BOOST], [REACH]). */
-    val gain get() = GAIN * (if (force <= 1) force else 1 + BOOST * (force - 1))
+    /** Gain et angle max à la force choisie, resserrés en dessous de 1 ([LOW_CURVE]), exagérés au-delà ([BOOST], [REACH]). */
+    val gain get() = GAIN * (if (force <= 1) force.pow(LOW_CURVE) else 1 + BOOST * (force - 1))
     val maxDeg get() = if (force <= 1) MAX_DEG else MAX_DEG * (1 + REACH * (force - 1))
 
     // Rotation affichée, vitesse et cible (degrés CSS : rotateX, rotateY).

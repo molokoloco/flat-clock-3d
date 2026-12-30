@@ -159,8 +159,8 @@ class MainActivity : Activity() {
     }
 
     /**
-     * À propos : avis (formulaire de la page de l'appli), note sur Google Play, partage, confidentialité. L'adresse de
-     * l'avis est la même pour tous : rien de personnel, seulement les `utm_` qui comptent les visites venues de l'appli.
+     * À propos : avis (formulaire de la page de l'appli), note sur Google Play, partage, confidentialité, code source. L'adresse
+     * de l'avis est la même pour tous : rien de personnel, seulement les `utm_` qui comptent les visites venues de l'appli.
      */
     private fun bindAbout() {
         findViewById<View>(R.id.feedback).setOnClickListener {
@@ -181,11 +181,12 @@ class MainActivity : Activity() {
             startActivity(Intent.createChooser(send, null))
         }
         findViewById<View>(R.id.privacy).setOnClickListener { openUrl(R.string.privacy_url) }
+        findViewById<View>(R.id.source).setOnClickListener { openUrl(R.string.source_url) }
     }
 
     /**
-     * Pages en ligne (règles de confidentialité, exigées par Google Play ; article Flat Clock 3D, page de l'appli) : le
-     * navigateur les ouvre, l'appli reste sans permission Internet.
+     * Pages en ligne (règles de confidentialité, exigées par Google Play ; article Flat Clock 3D, page de l'appli ; dépôt
+     * GitHub) : le navigateur les ouvre, l'appli reste sans permission Internet.
      */
     private fun openUrl(url: Int) = openUri(getString(url))
 

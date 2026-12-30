@@ -1,4 +1,4 @@
-# Flat Clock 3D 3.5
+# Flat Clock 3D 3.6
 
 [![Android 12+](https://img.shields.io/badge/Android-12%2B-3DDC84?logo=android&logoColor=white)](https://play.google.com/store/apps/details?id=fr.julienweb.horloge "Android 12+: Flat Clock 3D on Google Play")
 [![Kotlin 2.1](https://img.shields.io/badge/Kotlin-2.1-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org "Kotlin 2.1: official site of the language")
@@ -35,8 +35,9 @@ The interface of the app and the comments in the code are in French.
 
 **[Flat Clock 3D on Google Play](https://play.google.com/store/apps/details?id=fr.julienweb.horloge "Flat Clock 3D on Google Play: install the app")**, free, Android 12 or later.
 
-Version 3.5, the one in this repository, has been on Google Play since December 28, 2026. The signed APK of every
-version since 2.1 is also in the [releases](https://github.com/molokoloco/flat-clock-3d/releases "Releases: signed APK of each version on GitHub").
+Version 3.6, the one in this repository, was released on December 30, 2026. The signed APK of every version since 2.1
+is in the [releases](https://github.com/molokoloco/flat-clock-3d/releases "Releases: signed APK of each version on GitHub"); Google Play gets each new version after
+a review by Google.
 
 Then follow the [step-by-step tutorial](https://julienweb.fr/demo/horloge-3d-android-d1b7sd/tutoriel/ "Step-by-step tutorial: page on julienweb.fr, in French, with screenshots") (in French, with screenshots). In short:
 
@@ -167,7 +168,7 @@ the hands, second hand included.
 
 ### Versions
 
-Each version since 2.1 has its commit and its tag (`v2.1` to `v3.5`). Details in [CHANGELOG.md](CHANGELOG.md "CHANGELOG.md: what changed in each version, in French")
+Each version since 2.1 has its commit and its tag (`v2.1` to `v3.6`). Details in [CHANGELOG.md](CHANGELOG.md "CHANGELOG.md: what changed in each version, in French")
 (in French).
 
 Bugs and ideas are welcome in the [issues](https://github.com/molokoloco/flat-clock-3d/issues "Issues of this repository"), in English or in French.

@@ -187,6 +187,9 @@
     <string name="privacy"><u>Règles de confidentialité : aucune donnée collectée</u></string>
     <string name="privacy_desc">Règles de confidentialité : aucune donnée collectée. Ouvre la page sur JulienWeb.fr, dans le navigateur</string>
     <string name="privacy_url" translatable="false">https://julienweb.fr/demo/horloge-3d-android-d1b7sd/confidentialite/</string>
+    <string name="source"><u>Code source sur GitHub</u></string>
+    <string name="source_desc">Code source sur GitHub : ouvre le dépôt public de l\'appli, dans le navigateur</string>
+    <string name="source_url" translatable="false">https://github.com/molokoloco/flat-clock-3d</string>
 
     <!-- En-tête : nom de l'appli, puis cette ligne ; le symbole ツ est celui de la marque écrite du site. -->
     <string name="app_version">V%1$s \u2013 %2$s \u2013 par %3$s \u30C4</string>

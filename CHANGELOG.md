@@ -2,6 +2,18 @@
 
 Une entrée par version, la plus récente en haut. Android 12 au moins, aucune permission demandée.
 
+## 3.6 — sur julienweb.fr et GitHub depuis le 30/12/2026
+
+`versionCode` 30
+
+### Ajouté
+- Lien vers le code source sur GitHub, en bas des réglages.
+
+### Modifié
+- Mouvement 3D plus sensible en dessous de 100 % : à 30 %, la montre bouge deux fois plus qu'avant. À 0 %, et à partir de
+  100 %, rien ne change.
+- Modèles Gare, Noir et blanc et Minimal plus mobiles, sans changer leur réglage.
+
 ## 3.5 — sur Google Play depuis le 28/12/2026
 
 `versionCode` 28

@@ -1,4 +1,4 @@
-# Flat Clock 3D 3.5
+# Flat Clock 3D 3.6
 
 [![Android 12 et plus](https://img.shields.io/badge/Android-12%2B-3DDC84?logo=android&logoColor=white)](https://play.google.com/store/apps/details?id=fr.julienweb.horloge "Android 12 et plus : Flat Clock 3D sur Google Play")
 [![Kotlin 2.1](https://img.shields.io/badge/Kotlin-2.1-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org "Kotlin 2.1 : site officiel du langage")
@@ -35,8 +35,9 @@ L'interface de l'appli et les commentaires du code sont en français.
 
 **[Flat Clock 3D sur Google Play](https://play.google.com/store/apps/details?id=fr.julienweb.horloge "Flat Clock 3D sur Google Play : installer l'appli")**, gratuit, Android 12 ou plus récent.
 
-La version 3.5, celle de ce dépôt, est sur Google Play depuis le 28 décembre 2026. L'APK signé de chaque
-version depuis la 2.1 est aussi dans les [releases](https://github.com/molokoloco/flat-clock-3d/releases "Releases : APK signé de chaque version sur GitHub").
+La version 3.6, celle de ce dépôt, date du 30 décembre 2026. L'APK signé de chaque version depuis la 2.1 est dans les
+[releases](https://github.com/molokoloco/flat-clock-3d/releases "Releases : APK signé de chaque version sur GitHub") ; Google Play reçoit chaque nouvelle version après
+l'examen de Google.
 
 La suite est dans le [tutoriel pas à pas](https://julienweb.fr/demo/horloge-3d-android-d1b7sd/tutoriel/ "Tutoriel pas à pas : page sur julienweb.fr, avec captures"), avec des captures. En bref :
 
@@ -168,7 +169,7 @@ tourner les aiguilles, trotteuse comprise.
 
 ### Versions
 
-Chaque version depuis la 2.1 a son commit et son étiquette (`v2.1` à `v3.5`). Le détail est dans
+Chaque version depuis la 2.1 a son commit et son étiquette (`v2.1` à `v3.6`). Le détail est dans
 [CHANGELOG.md](CHANGELOG.md "CHANGELOG.md : ce qui change dans chaque version").
 
 Bugs et idées : [ouvrir un ticket](https://github.com/molokoloco/flat-clock-3d/issues "Ouvrir un ticket : issues de ce dépôt"), en français ou en anglais.

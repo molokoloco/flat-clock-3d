@@ -1,4 +1,4 @@
-# Flat Clock 3D 3.6
+# Flat Clock 3D 3.7
 
 [![Android 12 et plus](https://img.shields.io/badge/Android-12%2B-3DDC84?logo=android&logoColor=white)](https://play.google.com/store/apps/details?id=fr.julienweb.horloge "Android 12 et plus : Flat Clock 3D sur Google Play")
 [![Kotlin 2.1](https://img.shields.io/badge/Kotlin-2.1-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org "Kotlin 2.1 : site officiel du langage")
@@ -20,7 +20,7 @@
 | **Fond d'écran animé** | La montre suit l'inclinaison du téléphone, sur l'accueil, le verrouillage ou les deux |
 | **Widgets** | Un par modèle, chacun avec ses réglages, et un qui reprend la montre du fond animé. La trotteuse tourne. |
 | **Six modèles** | 2013, Julien, Noir et blanc, Gare, Classique, Minimal |
-| **Réglages** | Couleur du cadran, chiffres, cinq polices, aiguilles, trotteuse, date, verre, brillance, force du mouvement 3D |
+| **Réglages** | Couleur du cadran, chiffres, 12 ou 24 heures, cinq polices, aiguilles, trotteuse, date, verre, brillance, force du mouvement 3D |
 | **Placement** | Une place, une taille et une image de fond par écran, réglées au doigt dans un aperçu |
 | **Mes montres** | Garder ses réglages sous un nom, les exporter dans un fichier, les reprendre sur un autre téléphone |
 | **Vie privée** | Aucune permission, pas d'accès à Internet, ni publicité ni traceur ([règles de confidentialité](https://julienweb.fr/demo/horloge-3d-android-d1b7sd/confidentialite/ "Règles de confidentialité : page sur julienweb.fr")) |
@@ -35,7 +35,7 @@ L'interface de l'appli et les commentaires du code sont en français.
 
 **[Flat Clock 3D sur Google Play](https://play.google.com/store/apps/details?id=fr.julienweb.horloge "Flat Clock 3D sur Google Play : installer l'appli")**, gratuit, Android 12 ou plus récent.
 
-La version 3.6, celle de ce dépôt, date du 30 décembre 2026. L'APK signé de chaque version depuis la 2.1 est dans les
+La version 3.7, celle de ce dépôt, date du 31 décembre 2026. L'APK signé de chaque version depuis la 2.1 est dans les
 [releases](https://github.com/molokoloco/flat-clock-3d/releases "Releases : APK signé de chaque version sur GitHub") ; Google Play reçoit chaque nouvelle version après
 l'examen de Google.
 
@@ -169,7 +169,7 @@ tourner les aiguilles, trotteuse comprise.
 
 ### Versions
 
-Chaque version depuis la 2.1 a son commit et son étiquette (`v2.1` à `v3.6`). Le détail est dans
+Chaque version depuis la 2.1 a son commit et son étiquette (`v2.1` à `v3.7`). Le détail est dans
 [CHANGELOG.md](CHANGELOG.md "CHANGELOG.md : ce qui change dans chaque version").
 
 Bugs et idées : [ouvrir un ticket](https://github.com/molokoloco/flat-clock-3d/issues "Ouvrir un ticket : issues de ce dépôt"), en français ou en anglais.

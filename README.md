@@ -1,4 +1,4 @@
-# Flat Clock 3D 3.6
+# Flat Clock 3D 3.7
 
 [![Android 12+](https://img.shields.io/badge/Android-12%2B-3DDC84?logo=android&logoColor=white)](https://play.google.com/store/apps/details?id=fr.julienweb.horloge "Android 12+: Flat Clock 3D on Google Play")
 [![Kotlin 2.1](https://img.shields.io/badge/Kotlin-2.1-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org "Kotlin 2.1: official site of the language")
@@ -20,7 +20,7 @@
 | **Live wallpaper** | The watch follows the tilt of the phone, on the home screen, the lock screen or both |
 | **Widgets** | One per model, each with its own settings, plus one that copies the animated watch. The second hand moves. |
 | **Six models** | 2013, Julien, Black and white, Station, Classic, Minimal |
-| **Settings** | Dial color, digits, five fonts, hands, second hand, date, glass, shine, strength of the 3D motion |
+| **Settings** | Dial color, digits, 12 or 24 hours, five fonts, hands, second hand, date, glass, shine, strength of the 3D motion |
 | **Placement** | One position, one size and one background image per screen, set with your fingers in a preview |
 | **Saved watches** | Keep your settings under a name, export them to a file, import them on another phone |
 | **Privacy** | No permission, no Internet access, no ads, no tracker ([privacy policy](https://julienweb.fr/demo/horloge-3d-android-d1b7sd/confidentialite/ "Privacy policy: page on julienweb.fr, in French")) |
@@ -35,7 +35,7 @@ The interface of the app and the comments in the code are in French.
 
 **[Flat Clock 3D on Google Play](https://play.google.com/store/apps/details?id=fr.julienweb.horloge "Flat Clock 3D on Google Play: install the app")**, free, Android 12 or later.
 
-Version 3.6, the one in this repository, was released on December 30, 2026. The signed APK of every version since 2.1
+Version 3.7, the one in this repository, was released on December 31, 2026. The signed APK of every version since 2.1
 is in the [releases](https://github.com/molokoloco/flat-clock-3d/releases "Releases: signed APK of each version on GitHub"); Google Play gets each new version after
 a review by Google.
 
@@ -168,7 +168,7 @@ the hands, second hand included.
 
 ### Versions
 
-Each version since 2.1 has its commit and its tag (`v2.1` to `v3.6`). Details in [CHANGELOG.md](CHANGELOG.md "CHANGELOG.md: what changed in each version, in French")
+Each version since 2.1 has its commit and its tag (`v2.1` to `v3.7`). Details in [CHANGELOG.md](CHANGELOG.md "CHANGELOG.md: what changed in each version, in French")
 (in French).
 
 Bugs and ideas are welcome in the [issues](https://github.com/molokoloco/flat-clock-3d/issues "Issues of this repository"), in English or in French.

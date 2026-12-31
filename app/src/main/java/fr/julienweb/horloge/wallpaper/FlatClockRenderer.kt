@@ -251,7 +251,7 @@ class FlatClockRenderer(private val context: Context) {
     private val fadePaint = Paint(Paint.FILTER_BITMAP_FLAG)
     private var faceBase: Bitmap? = null     // fond, date, chiffres, graduations, cercle intérieur
     private var face: Bitmap? = null         // faceBase + aiguilles
-    private var faceDate = ""
+    private var faceKey = ""                 // date et chiffres peints dans faceBase
     private var faceSecond = -1L
     private var shadowBmp: Bitmap? = null
     private var refletRim: Bitmap? = null
@@ -509,7 +509,8 @@ class FlatClockRenderer(private val context: Context) {
 
     fun renderWidget(now: Long): WidgetLayers {
         val body = boxBitmap(WIDGET_SIDE, square = true)
-        val base = buildFaceBase(face!!.width, dateFormat.format(Calendar.getInstance().apply { timeInMillis = now }.time))
+        val cal = Calendar.getInstance().apply { timeInMillis = now }
+        val base = buildFaceBase(face!!.width, dateFormat.format(cal.time), cal.get(Calendar.HOUR_OF_DAY))
         val c = Canvas(body)
         drawBoxShadow(c)
         drawBody(c, 0.0, 0.0, base, withShadow = false)
@@ -749,10 +750,13 @@ class FlatClockRenderer(private val context: Context) {
     private fun ensureFace(now: Long) {
         val cal = Calendar.getInstance().apply { timeInMillis = now }
         val date = dateFormat.format(cal.time)
-        if (faceBase == null || date != faceDate) {
+        val hour = cal.get(Calendar.HOUR_OF_DAY)
+        // Les chiffres ne changent qu'ensemble : 12 et 1, 12 et 13, puis 24 et 13.
+        val key = "$date ${style.numeral(0, hour)} ${style.numeral(1, hour)}"
+        if (faceBase == null || key != faceKey) {
             faceBase?.recycle()
-            faceBase = buildFaceBase(face!!.width, date)
-            faceDate = date
+            faceBase = buildFaceBase(face!!.width, date, hour)
+            faceKey = key
             faceSecond = -1
         }
         val second = now / 1000
@@ -852,7 +856,8 @@ class FlatClockRenderer(private val context: Context) {
         c.restore()
     }
 
-    private fun buildFaceBase(n: Int, date: String): Bitmap {
+    /** Cadran sans aiguilles ; [hour] : l'heure, pour les chiffres d'un cadran sur 24 heures. */
+    private fun buildFaceBase(n: Int, date: String, hour: Int): Bitmap {
         val bmp = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         val s = fs
@@ -886,8 +891,8 @@ class FlatClockRenderer(private val context: Context) {
         for (i in 0 until 12) {
             val quarter = i % 3 == 0
             val text = when (style.digits) {
-                Digits.ALL -> (if (i == 0) 12 else i).toString()
-                Digits.QUARTERS -> if (quarter) (if (i == 0) 12 else i).toString() else null
+                Digits.ALL -> style.numeral(i, hour).toString()
+                Digits.QUARTERS -> if (quarter) style.numeral(i, hour).toString() else null
                 Digits.ROMAN -> ROMANS[i]
                 Digits.NONE -> null
             }
@@ -937,14 +942,14 @@ class FlatClockRenderer(private val context: Context) {
     }
 
     /**
-     * Une ligne de texte dans une boîte CSS (x, y, w, h) avec line-height = h et text-align:center
-     * (un texte trop large déborde à droite, comme dans le navigateur).
+     * Une ligne de texte dans une boîte CSS (x, y, w, h) avec line-height = h et text-align:center. Un texte plus large
+     * que sa boîte (20, 22, 23 et 24 en Orbitron : 40 px pour 36) déborde des deux côtés ; le navigateur le décalerait.
      */
     private fun drawLine(c: Canvas, p: Paint, text: String, x: Float, y: Float, w: Float, h: Float, glow: Paint?) {
         val s = fs
         val fm = p.fontMetrics
         val tw = p.measureText(text)
-        val left = x * s + max(0f, (w * s - tw) / 2)
+        val left = x * s + (w * s - tw) / 2
         val baseline = y * s + (h * s - (fm.descent - fm.ascent)) / 2 - fm.ascent
         glow?.let { c.drawText(text, left, baseline, it) }
         c.drawText(text, left, baseline, p)

@@ -64,7 +64,7 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
- * Les réglages, et tout ce que fait l'appli : la montre en direct en haut, les 6 modèles, les 10 réglages de la montre,
+ * Les réglages, et tout ce que fait l'appli : la montre en direct en haut, les 6 modèles, les 11 réglages de la montre,
  * les 4 du fond animé, et en bas les deux boutons qui posent le fond et le widget.
  *
  * Dès qu'un widget de modèle est posé, une rangée « Montre à régler » choisit laquelle : celle du fond animé, ou celle
@@ -689,6 +689,16 @@ class MainActivity : Activity() {
         segment(R.id.second, SecondHand.entries, SecondHand::id, { it.second }) { copy(second = it) }
         val font = segment(R.id.font, ClockFont.entries, ClockFont::id, { it.font }) { copy(font = it) }
         segment(R.id.digits, Digits.entries, Digits::id, { it.digits }) { copy(digits = it) }
+        val hours = segment(R.id.hours, listOf(false, true), { if (it) "24" else "12" }, { it.h24 }) { copy(h24 = it) }
+
+        // Le matin, choisir 24 heures ne change rien à l'écran : la note dit ce qui viendra, et avec quels chiffres.
+        val hoursNote = findViewById<TextView>(R.id.hours_note)
+        refreshers += {
+            val numbers = style.copy(h24 = true).turns
+            for (i in 0 until hours.childCount) hours.getChildAt(i).isEnabled = numbers
+            hoursNote.setText(if (numbers) R.string.hours_note else R.string.hours_note_off)
+            hoursNote.visibility = if (numbers && !style.h24) View.GONE else View.VISIBLE
+        }
 
         // Une encre qui se confondrait avec le cadran n'est pas proposée.
         val note = findViewById<TextView>(R.id.ink_note)

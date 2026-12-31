@@ -83,6 +83,7 @@ object MyWatches {
                 .put("trotteuse", w.style.second.id)
                 .put("police", w.style.font.id)
                 .put("chiffres", w.style.digits.id)
+                .put("24h", w.style.h24)
                 .put("date", w.style.date)
                 .put("reflet", w.style.glass)
                 .put("brillance", w.style.shine)
@@ -132,6 +133,7 @@ object MyWatches {
             shine = o.optInt("brillance", d.shine).coerceIn(0, 100),
             shineSize = o.optInt("taille_brillance", d.shineSize).coerceIn(ClockStyle.SHINE_SIZE_MIN, ClockStyle.SHINE_SIZE_MAX),
             streak = o.optInt("trait", d.streak).coerceIn(0, 100),
+            h24 = o.optBoolean("24h", d.h24),
         ).readable()
         val motion = o.optInt("mouvement", ClockPrefs.DEFAULT_MOTION).coerceIn(0, ClockPrefs.MAX_MOTION)
         return SavedWatch(clean(o.optString("nom")).ifEmpty { "Montre ${index + 1}" }, style, motion)

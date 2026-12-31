@@ -44,6 +44,8 @@ object MontresMain {
             glass = 200, shine = 0, shineSize = 50, streak = 100) && wild.motion == 0)
         val white = one(""""cadran":"#FFFFFF","aiguilles":"blanc"""")
         check("blanc sur blanc passé au noir", white.style.ink == Ink.BLACK)
+        check("montre exportée avant la 3.7 : 12 heures", !one(""""cadran":"#F5FF00"""").style.h24)
+        check("cadran sur 24 heures relu", one(""""24h":true""").style == ClockStyle.ORIGINAL_2013.copy(h24 = true))
         check("nom long coupé", one(""""nom":"${"x".repeat(300)}"""").name.length == MyWatches.NAME_MAX)
         check("montre qui n'est pas un objet sautée",
             MyWatches.decode("""{"appli":"Flat Clock 3D","format":1,"montres":[1,null,{"nom":"a"}]}""").size == 1)

@@ -2,6 +2,18 @@
 
 Une entrée par version, la plus récente en haut. Android 12 au moins, aucune permission demandée.
 
+## 3.7 — sur julienweb.fr et GitHub depuis le 31/12/2026
+
+`versionCode` 31
+
+### Ajouté
+- Cadran sur 24 heures : l'après-midi, les chiffres passent à 13, 14, 15… jusqu'à 24. Réglage « Cadran sur 12 heures / 24 heures »,
+  avec les douze chiffres ou 12-3-6-9.
+
+### Modifié
+- Modèle Julien sur 24 heures d'office, montres et widgets restés à ce modèle compris. Les autres modèles et les montres
+  personnalisées restent sur 12 heures.
+
 ## 3.6 — sur julienweb.fr et GitHub depuis le 30/12/2026
 
 `versionCode` 30

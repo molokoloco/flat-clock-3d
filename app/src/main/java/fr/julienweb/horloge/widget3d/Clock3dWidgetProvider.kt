@@ -24,12 +24,30 @@ import java.util.Calendar
 import java.util.concurrent.Executors
 
 /**
+ * Ce qui est peint dans l'écusson change à heure fixe : la [date] à minuit ; les chiffres d'un cadran sur
+ * 24 heures ([turns], voir [ClockStyle.numeral]) à minuit, midi et 13 h. Le premier de ces moments après [now],
+ * une seconde plus tard ; null si rien ne change.
+ */
+internal fun nextRedraw(now: Long, date: Boolean, turns: Boolean): Long? {
+    val hours = if (turns) listOf(0, 12, 13) else if (date) listOf(0) else return null
+    return hours.minOf { hour ->
+        Calendar.getInstance().run {
+            timeInMillis = now
+            set(Calendar.HOUR_OF_DAY, hour); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 1)
+            set(Calendar.MILLISECOND, 0)
+            if (timeInMillis <= now) add(Calendar.DAY_OF_YEAR, 1)
+            timeInMillis
+        }
+    }
+}
+
+/**
  * Widget « Horloge 3D » : l'écusson de flatClock3d figé à plat, dessiné par le même FlatClockRenderer que le
  * fond d'écran animé et avec les mêmes réglages ([ClockStyle]), posé sur le fond d'accueil (transparent, ombre portée
  * comprise). Un widget ne lit pas le capteur et ne redessine pas image par image : l'AnalogClock du système fait
- * tourner les aiguilles (ressources PNG à la même échelle). On ne redessine que pour la date, à minuit, et quand un
- * réglage change. Toucher le widget ouvre les alarmes du téléphone
- * ([PhoneClock.tap]) ; ses réglages sont dans le menu de l'appui long ([PlacedWidgets.offerSettings]).
+ * tourner les aiguilles (ressources PNG à la même échelle). On ne redessine que pour la date, à minuit, pour les
+ * chiffres d'un cadran sur 24 heures ([nextRedraw]), et quand un réglage change. Toucher le widget ouvre les alarmes
+ * du téléphone ([PhoneClock.tap]) ; ses réglages sont dans le menu de l'appui long ([PlacedWidgets.offerSettings]).
  *
  * [preset] : modèle de départ d'un widget de la liste ([JulienWidgetProvider] et les autres), qui a ensuite sa propre
  * montre ([PlacedWidgets]) ; null, celui qui suit la montre du fond animé.
@@ -44,7 +62,7 @@ open class Clock3dWidgetProvider(private val preset: Preset?) : AppWidgetProvide
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         when (intent.action) {
-            ACTION_MIDNIGHT, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_LOCALE_CHANGED ->
+            ACTION_REDRAW, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_LOCALE_CHANGED ->
                 refresh(context)
         }
     }
@@ -52,7 +70,7 @@ open class Clock3dWidgetProvider(private val preset: Preset?) : AppWidgetProvide
     override fun onDeleted(context: Context, ids: IntArray) = PlacedWidgets.forget(context, ids)
 
     override fun onDisabled(context: Context) {
-        context.getSystemService(AlarmManager::class.java).cancel(midnightIntent(context, javaClass))
+        context.getSystemService(AlarmManager::class.java).cancel(redrawIntent(context, javaClass))
     }
 
     /** Le rendu (~0,3 s) se fait hors du fil principal ; goAsync garde le processus en vie jusqu'au bout. */
@@ -65,7 +83,8 @@ open class Clock3dWidgetProvider(private val preset: Preset?) : AppWidgetProvide
 
     companion object {
         private const val TAG = "Clock3dWidget"
-        private const val ACTION_MIDNIGHT = "fr.julienweb.horloge.widget3d.MIDNIGHT"
+        /** Nom d'avant la 3.7, quand il n'y avait que minuit : une alarme déjà posée reste la même à la mise à jour. */
+        private const val ACTION_REDRAW = "fr.julienweb.horloge.widget3d.MIDNIGHT"
         /** Un curseur qui glisse ne redessine le widget qu'une fois posé. */
         private const val SETTLE_MS = 500L
         private const val VARIANTS = 4
@@ -127,8 +146,11 @@ open class Clock3dWidgetProvider(private val preset: Preset?) : AppWidgetProvide
             ids.filter { only == null || it == only }.groupBy(styles::getValue).forEach { (style, same) ->
                 draw(context, manager, preset, style, same)
             }
-            if (styles.values.any { it.date }) scheduleMidnight(context, provider)
-            else context.getSystemService(AlarmManager::class.java).cancel(midnightIntent(context, provider))
+            val next = nextRedraw(System.currentTimeMillis(), styles.values.any { it.date }, styles.values.any { it.turns })
+            val alarms = context.getSystemService(AlarmManager::class.java)
+            val intent = redrawIntent(context, provider)
+            // Alarme non exacte, sans réveil : au plus tard 10 minutes après, ou au prochain allumage de l'écran.
+            if (next == null) alarms.cancel(intent) else alarms.setWindow(AlarmManager.RTC, next, 10 * 60 * 1000L, intent)
         }
 
         private fun draw(context: Context, manager: AppWidgetManager, preset: Preset?, style: ClockStyle, ids: List<Int>) {
@@ -207,21 +229,10 @@ open class Clock3dWidgetProvider(private val preset: Preset?) : AppWidgetProvide
             PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
-        private fun midnightIntent(context: Context, provider: Class<*>): PendingIntent = PendingIntent.getBroadcast(
+        private fun redrawIntent(context: Context, provider: Class<*>): PendingIntent = PendingIntent.getBroadcast(
             context, 0,
-            Intent(context, provider).setAction(ACTION_MIDNIGHT),
+            Intent(context, provider).setAction(ACTION_REDRAW),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-
-        /** La date est peinte dans l'écusson : redessin peu après minuit (alarme non exacte, sans réveil). */
-        private fun scheduleMidnight(context: Context, provider: Class<*>) {
-            val next = Calendar.getInstance().apply {
-                add(Calendar.DAY_OF_YEAR, 1)
-                set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 1)
-                set(Calendar.MILLISECOND, 0)
-            }.timeInMillis
-            context.getSystemService(AlarmManager::class.java)
-                .setWindow(AlarmManager.RTC, next, 10 * 60 * 1000L, midnightIntent(context, provider))
-        }
     }
 }

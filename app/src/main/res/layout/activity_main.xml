@@ -308,6 +308,32 @@
 
                 <TextView
                     style="@style/Label"
+                    android:text="@string/label_hours" />
+            </LinearLayout>
+
+            <RadioGroup
+                android:id="@+id/hours"
+                style="@style/Segment">
+
+                <RadioButton
+                    style="@style/Segment.Option"
+                    android:text="@string/hours_12" />
+
+                <RadioButton
+                    style="@style/Segment.Option"
+                    android:text="@string/hours_24" />
+            </RadioGroup>
+
+            <TextView
+                android:id="@+id/hours_note"
+                style="@style/Note"
+                android:visibility="gone" />
+
+            <LinearLayout
+                style="@style/Row">
+
+                <TextView
+                    style="@style/Label"
                     android:text="@string/label_font" />
             </LinearLayout>
 

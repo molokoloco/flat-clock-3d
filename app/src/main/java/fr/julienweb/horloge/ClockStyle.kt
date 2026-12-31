@@ -44,7 +44,7 @@ enum class ClockFont(
     fun typeface(context: Context): Typeface = context.resources.getFont(res)
 }
 
-/** Les 10 réglages de la montre, les mêmes pour le fond animé et pour le widget « Horloge 3D ». */
+/** Les 11 réglages de la montre, les mêmes pour le fond animé et pour le widget « Horloge 3D ». */
 data class ClockStyle(
     val dial: Int,
     val ink: Ink,
@@ -63,11 +63,26 @@ data class ClockStyle(
      * à l'allumage de l'écran sur le fond animé ; 0 = sans.
      */
     val streak: Int = 0,
+    /** Cadran sur 24 heures : l'après-midi, 13 à 24 à la place de 1 à 12 ([numeral]). */
+    val h24: Boolean = false,
 ) {
     /** Cadran clair : le verre y fait de l'ombre au lieu d'éclaircir, et le translucide devient sombre. */
     val lightDial get() = Color.luminance(dial) > LIGHT
 
     val preset: Preset? get() = Preset.entries.firstOrNull { it.style == this }
+
+    /** Vrai si les chiffres changent l'après-midi. Les romains (XXIII, trop large) et le cadran sans chiffres restent. */
+    val turns: Boolean get() = h24 && (digits == Digits.ALL || digits == Digits.QUARTERS)
+
+    /**
+     * Nombre peint à la position [i] (0 en haut, puis dans le sens des aiguilles) quand il est [hour] heures. En haut, 12
+     * reste jusqu'à 13 h : avec 24, midi et demi se lirait minuit et demi.
+     */
+    fun numeral(i: Int, hour: Int): Int = when {
+        !turns || hour < 12 -> if (i == 0) 12 else i
+        i == 0 -> if (hour == 12) 12 else 24
+        else -> i + 12
+    }
 
     /** Aiguilles et chiffres se liraient-ils sur ce cadran ? (blanc sur blanc, noir sur noir : non) */
     fun accepts(ink: Ink): Boolean {
@@ -100,6 +115,7 @@ data class ClockStyle(
             .putInt(prefix + KEY_SHINE, shine)
             .putInt(prefix + KEY_SHINE_SIZE, shineSize)
             .putInt(prefix + KEY_STREAK, streak)
+            .putBoolean(prefix + KEY_H24, h24)
             .apply()
     }
 
@@ -121,6 +137,7 @@ data class ClockStyle(
         private const val KEY_SHINE = "shine"
         private const val KEY_SHINE_SIZE = "shine_size"
         private const val KEY_STREAK = "streak"
+        private const val KEY_H24 = "h24"
 
         /** Reflet le plus fort : deux fois celui de 2013. */
         const val GLASS_MAX = 200
@@ -169,13 +186,17 @@ data class ClockStyle(
             edit.apply()
         }
 
-        /** Clés absentes : [d], la montre de 2013 à l'identique (2.1 mise à jour), ou le modèle d'un widget. */
+        /**
+         * Clés absentes : [d], la montre de 2013 à l'identique (2.1 mise à jour), ou le modèle d'un widget. Montre
+         * enregistrée avant le réglage 12 h / 24 h (3.7) : elle reste sur 12 heures, sauf si c'est un modèle à
+         * l'identique, qu'elle suit : le modèle Julien passe à 24 heures.
+         */
         fun load(prefs: SharedPreferences, prefix: String = "", d: ClockStyle = ORIGINAL_2013): ClockStyle {
             fun <T> pick(key: String, all: List<T>, id: (T) -> String, def: T): T {
                 val v = prefs.getString(prefix + key, null) ?: return def
                 return all.firstOrNull { id(it) == v } ?: def
             }
-            return ClockStyle(
+            val s = ClockStyle(
                 dial = prefs.getInt(prefix + KEY_DIAL, d.dial) or (0xFF shl 24),
                 ink = pick(KEY_INK, Ink.entries, Ink::id, d.ink),
                 second = pick(KEY_SECOND, SecondHand.entries, SecondHand::id, d.second),
@@ -186,7 +207,10 @@ data class ClockStyle(
                 shine = prefs.getInt(prefix + KEY_SHINE, d.shine).coerceIn(0, 100),
                 shineSize = prefs.getInt(prefix + KEY_SHINE_SIZE, d.shineSize).coerceIn(SHINE_SIZE_MIN, SHINE_SIZE_MAX),
                 streak = prefs.getInt(prefix + KEY_STREAK, d.streak).coerceIn(0, 100),
+                h24 = prefs.getBoolean(prefix + KEY_H24, false),
             )
+            if (prefs.contains(prefix + KEY_H24)) return s
+            return Preset.entries.firstOrNull { it.style.copy(h24 = false) == s }?.style ?: s
         }
 
         fun load(context: Context) = load(ClockPrefs.of(context))
@@ -194,11 +218,11 @@ data class ClockStyle(
 }
 
 /**
- * Six montres toutes faites, dans l'ordre de la rangée (qui défile). Un modèle fixe les 10 réglages de la montre et
+ * Six montres toutes faites, dans l'ordre de la rangée (qui défile). Un modèle fixe les 11 réglages de la montre et
  * le mouvement 3D ([motion]), jamais l'image du fond ni la place de la montre. La 2013 d'origine en tête,
  * puis Julien, en jaune JulienWeb ; reflet à 50 %, car sur un cadran clair il assombrit le pourtour (à 200 %, le jaune
- * tournait au kaki) ; brillance 56 % et trait 62 %, valeurs réglées à la main ; trotteuse
- * rouge depuis la 3.5 (noire avant). Le Minimal garde son cadran anthracite.
+ * tournait au kaki) ; brillance 56 % et trait 62 %, valeurs réglées à la main ; trotteuse rouge depuis la 3.5 (noire
+ * avant) ; 24 heures depuis la 3.7, le seul des six. Le Minimal garde son cadran anthracite.
  * Mouvement : 2013 à 100 % ; Julien et Classique à 200 % ; Noir et blanc 80 % ; Minimal 50 % ;
  * Gare 30 % jusqu'à la 3.4, 60 % depuis la 3.5. Le modèle reste coché si l'on bouge ensuite le mouvement.
  */
@@ -208,7 +232,7 @@ enum class Preset(val id: String, val label: Int, val style: ClockStyle, val mot
         "julien", R.string.preset_julien,
         ClockStyle(
             ClockStyle.YELLOW, Ink.BLACK, SecondHand.RED, ClockFont.ORBITRON, Digits.ALL, true, 50,
-            shine = 56, shineSize = 140, streak = 62,
+            shine = 56, shineSize = 140, streak = 62, h24 = true,
         ),
     ),
     MONO(

@@ -145,6 +145,11 @@
     <string name="digits_quarters">12-3-6-9</string>
     <string name="digits_roman">Romains</string>
     <string name="digits_none">Aucun</string>
+    <string name="label_hours">Cadran sur</string>
+    <string name="hours_12">12 heures</string>
+    <string name="hours_24">24 heures</string>
+    <string name="hours_note">L\'après-midi, les chiffres passent à 13, 14, 15… jusqu\'à 24.</string>
+    <string name="hours_note_off">Avec « Les 12 » ou « 12-3-6-9 » seulement.</string>
     <string name="label_date">Date</string>
     <string name="label_glass">Reflet du verre</string>
     <string name="label_shine">Brillance</string>

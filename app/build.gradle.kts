@@ -15,8 +15,8 @@ android {
         applicationId = "fr.julienweb.horloge"
         minSdk = 31 // trotteuse d'AnalogClock (hand_second) : Android 12
         targetSdk = 36 // Google Play : API 36 exigée des nouvelles applis et des mises à jour depuis le 31/08/2026
-        versionCode = 30
-        versionName = "3.6"
+        versionCode = 31
+        versionName = "3.7"
         // Date de la construction (jj/mm/aa), affichée avec la version en bas de l'écran des réglages.
         val buildDate = LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yy"))
         buildConfigField("String", "BUILD_DATE", "\"$buildDate\"")

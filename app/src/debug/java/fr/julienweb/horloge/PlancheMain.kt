@@ -15,8 +15,9 @@ import java.util.Calendar
  *     adb push app-debug.apk /data/local/tmp/flatclock.apk
  *     adb shell CLASSPATH=/data/local/tmp/flatclock.apk app_process / fr.julienweb.horloge.PlancheMain <dossier> [style…]
  *
- * Sans style : les six modèles. Un style : `nom=cadran,encre,trotteuse,police,chiffres,date,verre`, par exemple
- * `essai=#14503A,blanc,rouge,bebas,romains,oui,40`.
+ * Sans style : les 6 modèles. Un style : `nom=cadran,encre,trotteuse,police,chiffres,date,verre`, par exemple
+ * `essai=#14503A,blanc,rouge,bebas,romains,oui,40` ; `,24` à la fin : cadran sur 24 heures. `heure=15:42` en premier :
+ * une autre heure que 10:08.
  */
 object PlancheMain {
     @JvmStatic
@@ -25,10 +26,13 @@ object PlancheMain {
         // Fait par zygote dans une vraie appli ; sans elles, Resources.getFont échoue (« Typeface is not fully initialized »).
         Typeface::class.java.getMethod("loadPreinstalledSystemFontMap").invoke(null)
         val dir = File(args[0]).apply { mkdirs() }
-        val styles = if (args.size > 1) args.drop(1).map(::parse) else Preset.entries.map { it.id to it.style }
+        val time = args.getOrNull(1)?.takeIf { it.startsWith("heure=") }
+        val specs = args.drop(if (time == null) 1 else 2)
+        val styles = if (specs.isNotEmpty()) specs.map(::parse) else Preset.entries.map { it.id to it.style }
+        val (hour, minute) = (time?.removePrefix("heure=") ?: "10:08").split(":").map(String::toInt)
         val context = apkContext(System.getenv("CLASSPATH")!!)
         val now = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 10); set(Calendar.MINUTE, 8); set(Calendar.SECOND, 37)
+            set(Calendar.HOUR_OF_DAY, hour); set(Calendar.MINUTE, minute); set(Calendar.SECOND, 37)
         }.timeInMillis
         for ((name, style) in styles) {
             val t0 = System.currentTimeMillis()
@@ -45,6 +49,7 @@ object PlancheMain {
         return name to ClockStyle(
             Color.parseColor(v[0]), Ink.entries.first { it.id == v[1] }, SecondHand.entries.first { it.id == v[2] },
             ClockFont.entries.first { it.id == v[3] }, Digits.entries.first { it.id == v[4] }, v[5] == "oui", v[6].toInt(),
+            h24 = v.getOrNull(7) == "24",
         )
     }
 

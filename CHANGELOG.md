@@ -2,7 +2,7 @@
 
 Une entrée par version, la plus récente en haut. Android 12 au moins, aucune permission demandée.
 
-## 3.7 — sur julienweb.fr et GitHub depuis le 31/12/2026
+## 3.7 — sur julienweb.fr, GitHub et Google Play depuis le 31/12/2026
 
 `versionCode` 31
 
@@ -14,7 +14,7 @@ Une entrée par version, la plus récente en haut. Android 12 au moins, aucune p
 - Modèle Julien sur 24 heures d'office, montres et widgets restés à ce modèle compris. Les autres modèles et les montres
   personnalisées restent sur 12 heures.
 
-## 3.6 — sur julienweb.fr et GitHub depuis le 30/12/2026
+## 3.6 — sur julienweb.fr et GitHub depuis le 30/12/2026, sur Google Play depuis le 31/12/2026
 
 `versionCode` 30
 
